@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 assets = ROOT / 'soepgames/games/aces-assets/assets'
 bundle = assets / 'game-bundle.mjs'
 raw = bundle.read_bytes()
-if hashlib.sha256(raw).hexdigest() != '503cb1d6b3a33b63ec95d90762ba261458d3a1d9b85ddb251d923f9be3e5ee4a':
+if hashlib.sha256(raw).hexdigest() != '93f61c1595dea5b39c1d7dae54ab1d19f3ba6b88bdef87fd5ad09ec1fa2044d0':
     raise RuntimeError('Unexpected ACES bundle; refusing daily patch')
 s = raw.decode('utf8')
 replacements = [

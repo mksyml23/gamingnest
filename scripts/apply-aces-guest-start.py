@@ -5,7 +5,7 @@ import hashlib
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGET = ROOT / 'soepgames/games/aces-assets/assets/browser.mjs'
-EXPECTED_SHA256 = 'f1400e7b65b838240d7224706acef6a619337e6747673eb0c4ccaa15907598ff'
+EXPECTED_SHA256 = 'b59cc5f4b9d305065e3b1699720d31b47b29cce84f91d02228dfb959cf614a4f'
 
 def replace_once(text, old, new):
     if text.count(old) != 1:
