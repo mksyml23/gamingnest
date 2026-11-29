@@ -30,11 +30,11 @@ replace_once(
 )
 
 spend = ROOT / "games/spendthemoney.html"
-old_description = b"  <meta name=\"description\" content=\"Play \\x27Spend The Money\\x27, the ultimate billionaire simulator game! Complete timed quests for famous billionaires, buy 60+ luxury items, and see how fast you can spend your fortune.\" />"
+old_description = b"  <meta name=\"description\" content=\"Play \x27Spend The Money\x27, the ultimate billionaire simulator game! Complete timed quests for famous billionaires, buy 60+ luxury items, and see how fast you can spend your fortune.\" />"
 replace_once(
     spend,
     old_description,
-    old_description + b"\\n  <link rel=\"canonical\" href=\"https://gamingnest.nl/games/spendthemoney.html\" />",
+    old_description + b"\n  <link rel=\"canonical\" href=\"https://gamingnest.nl/games/spendthemoney.html\" />",
 )
 replace_once(
     spend,
