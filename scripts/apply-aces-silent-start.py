@@ -75,6 +75,9 @@ document.body.append(panel,badge,recoveryLinks);""")
     text = replace_once(text,
         "  const my=++generation, uid=user?.uid||null;\n  if(started)",
         "  const my=++generation, uid=user?.uid||null;\n  recoveryLinks.style.display='none';\n  if(started)")
+    text = replace_once(text,
+        "[['Reload',()=>location.reload()],['Open old ACES',()=>location.href='/games/aces-legacy.html']]",
+        "[['Reload',()=>location.reload()]]")
     TARGET.write_text(text, encoding='utf-8')
     print('Verified ACES silent-start patch applied')
 
