@@ -1,0 +1,11 @@
+# Canonical routes advertised by game-page metadata and the XML sitemap.
+/neon-breach /games/neon-breach.html 200
+/neon-parkour /games/parcour.html 200
+/tag.html /games/tag.html 200
+/space-jumper /games/spacejumper.html 200
+/just-click /games/justclick.html 200
+/pixelstack-fever /games/pixelstack.html 200
+/scp-containment-breach /games/scp-foundation.html 200
+
+# Keep the historical sitemap endpoint alive as a permanent redirect to the sole sitemap.
+/games/sitemap.xml /sitemap.xml 301!
