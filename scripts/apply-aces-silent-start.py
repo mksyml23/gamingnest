@@ -5,7 +5,7 @@ import hashlib
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGET = ROOT / 'soepgames/games/aces-assets/assets/browser.mjs'
-EXPECTED_SHA256 = 'b328463a3d33329b92e22562561b2cc456365b3cce5ae60153ba1be5ba399f79'
+EXPECTED_SHA256 = '70d9769e8ecac7d48bf3201cc0678b51c471fa39f48f9a02908b210a89b19a1c'
 
 def replace_once(text, old, new):
     if text.count(old) != 1:
@@ -26,11 +26,8 @@ legacyLink.href='/games/aces-legacy.html'; legacyLink.style.cssText='display:non
 document.body.append(panel,badge,legacyLink);""",
         """const recoveryLinks=document.createElement('nav'); recoveryLinks.setAttribute('aria-label','Earlier ACES saves');
 recoveryLinks.style.cssText='display:none;position:fixed;z-index:2147483646;left:8px;bottom:8px;background:#111;padding:6px;font:12px sans-serif';
-const oldAccountLink=document.createElement('a'), legacyLink=document.createElement('a'), earlierLink=document.createElement('a');
-for(const a of [oldAccountLink,legacyLink,earlierLink]){a.style.cssText='display:none;color:#ccc;margin-right:10px';recoveryLinks.append(a);}
-oldAccountLink.href=legacyLink.href='/games/aces-legacy.html';
-oldAccountLink.textContent='Open old account game';
-legacyLink.id='aces-old-guest-link';
+const earlierLink=document.createElement('a');
+earlierLink.style.cssText='display:none;color:#ccc;margin-right:10px';recoveryLinks.append(earlierLink);
 earlierLink.href='#'; earlierLink.textContent='Download earlier device save';
 earlierLink.onclick=e=>{
   e.preventDefault();
@@ -71,12 +68,9 @@ document.body.append(panel,badge,recoveryLinks);""")
       show(messages.join(' '),actions);return;
     }
 """,
-        """    oldAccountLink.style.display=uid&&legacy?.exists?'inline':'none';
-    legacyLink.style.display=prior.legacy?'inline':'none';
-    legacyLink.textContent=uid?'Old guest game (sign out first)':'Old guest game';
-    earlierLink.style.display=prior.modern?'inline':'none';
+        """    earlierLink.style.display=prior.modern?'inline':'none';
     earlierLink.title='Download the earlier unscoped device save; it is not imported into your account';
-    recoveryLinks.style.display=(prior.legacy||prior.modern||(uid&&legacy?.exists))?'block':'none';
+    recoveryLinks.style.display=prior.modern?'block':'none';
 """)
     text = replace_once(text,
         "  const my=++generation, uid=user?.uid||null;\n  if(started)",
