@@ -1,0 +1,12 @@
+{
+  "name": "gamingnest-points-functions",
+  "private": true,
+  "description": "Server-owned account points and Parcour records for GamingNest previews.",
+  "main": "index.js",
+  "engines": { "node": "20" },
+  "scripts": { "test": "node --test points-core.test.js" },
+  "dependencies": {
+    "firebase-admin": "^13.5.0",
+    "firebase-functions": "^6.4.0"
+  }
+}
