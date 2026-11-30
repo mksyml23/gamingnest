@@ -34,7 +34,7 @@ for path in ROOT.rglob("*.html"):
 # 18 games, homepage, and the archived ACES legacy page; the old /games/index.html is retired.
 EXPECTED_TRACKERS = 20
 if tracker_count != EXPECTED_TRACKERS:
-    raise RuntimeError(f"Expected exactly {EXPECTED_TRACKERS} Umami trackers after build, found {tracker_count}")
+    raise RuntimeError(f"Expected exactly {EXPECTED_TRACKERS} Umami page trackers after build, found {tracker_count}")
 for path, updated in updates:
     path.write_text(updated, encoding="utf-8")
 
