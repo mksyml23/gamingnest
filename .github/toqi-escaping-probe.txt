@@ -1,2 +1,0 @@
-line one
-quote ' and "double" \ slash
