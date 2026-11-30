@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ensure the 18 published game pages use GamingNest's production Umami tracker."""
+"""Ensure the published game pages use GamingNest's production Umami tracker."""
 from pathlib import Path
 import re
 
@@ -12,6 +12,7 @@ MISSING = ['strikezone.html', 'neon-breach.html', 'spacejumper.html',
            'tictac/index.html', 'soulreaper/index.html']
 ALREADY = ['tag.html', 'paddleboss.html', 'pixelstack.html', 'timbertycoon.html']
 ALLOWED_DOMAINS = 'gamingnest.nl,www.gamingnest.nl'
+EXPECTED_TRACKERS = 20  # 18 game pages + homepage + archived ACES; /games/index.html was retired
 TRACKER = re.compile(r'<script\b(?=[^>]*\bsrc=["\']https://cloud\.umami\.is/script\.js["\'])[^>]*>\s*</script>', re.I | re.S)
 DOMAIN = re.compile(r'\bdata-domains\s*=\s*(["\'])(.*?)\1', re.I | re.S)
 ID = re.compile(r'\bdata-website-id\s*=\s*(["\'])([a-f0-9-]+)\1', re.I)
@@ -70,7 +71,7 @@ for name in MISSING + ALREADY:
 for path, updated in updates:
     path.write_text(updated, encoding='utf-8')
 
-# The site contains 18 game pages plus the home, games-list, and archived ACES pages.
+# The retired /games/index.html page is intentionally excluded from the tracker inventory.
 remaining = 0
 scope_updates = []
 for path in ROOT.rglob('*.html'):
@@ -82,14 +83,14 @@ for path in ROOT.rglob('*.html'):
     updated = TRACKER.sub(scope_tracker, text)
     if updated != text:
         scope_updates.append((path, updated))
-if remaining != 21:
-    raise RuntimeError(f'Expected 21 Umami trackers after build, found {remaining}')
+if remaining != EXPECTED_TRACKERS:
+    raise RuntimeError(f'Expected {EXPECTED_TRACKERS} Umami trackers after build, found {remaining}')
 for path, updated in scope_updates:
     path.write_text(updated, encoding='utf-8')
-# The site contains 18 game pages plus the home, games-list, and archived ACES pages.
+# The retired /games/index.html page is intentionally excluded from the tracker inventory.
 # Domain restriction is applied and verified by apply-umami-domains.py later in
 # the build command; do not reject existing tags here before that normalization.
 remaining = sum(len(TRACKER.findall(path.read_text(encoding='utf-8'))) for path in ROOT.rglob('*.html'))
-if remaining != 21:
-    raise RuntimeError(f'Expected 21 Umami trackers after build, found {remaining}')
+if remaining != EXPECTED_TRACKERS:
+    raise RuntimeError(f'Expected {EXPECTED_TRACKERS} Umami trackers after build, found {remaining}')
 print(f'Validated Umami tracking across 18 games ({remaining} trackers total).')
