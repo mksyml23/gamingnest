@@ -118,23 +118,5 @@ button:focus-visible,a:focus-visible{outline:3px solid #e6b627;outline-offset:2p
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
-/* Responsive piece tray: every available piece remains visible and tappable. */
-.keyboard-help{margin:4px 0 8px;padding:7px 9px;border:2px solid #111;background:#eaf7ee;text-align:center;font-size:11px;line-height:1.5}
-.keyboard-help strong{margin-right:4px}
-.keyboard-help kbd{display:inline-block;min-width:1.5em;margin:1px;padding:1px 4px;border:1px solid #111;background:#fff;box-shadow:1px 1px #111;font:inherit;font-size:10px;font-weight:700;line-height:1.4;color:#111}
-@media(max-width:780px){
-  .pieces,#pieces{grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));align-items:stretch;gap:6px}
-  .piece{justify-content:flex-start;min-height:56px;padding:6px;text-align:left;gap:6px}
-  .piece .shape{width:36px;height:34px;flex:0 0 36px}
-  .piece .shape svg{max-width:33px;max-height:29px}
-  .piece small{display:block;font-size:10px;line-height:1.2;white-space:normal}
-}
-@media(max-width:430px){
-  .keyboard-help{padding:6px;font-size:10px}
-  .keyboard-help kbd{font-size:9px}
-  .pieces,#pieces{grid-template-columns:repeat(auto-fit,minmax(min(100%,126px),1fr));gap:5px}
-  .piece{min-height:58px;padding:5px;gap:5px}
-  .piece .shape{width:32px;height:30px;flex-basis:32px}
-  .piece .shape svg{max-width:29px;max-height:26px}
-  .piece small{font-size:9px}
-}
+/* Signal Stack mechanic markers */
+.tile-mark{position:absolute;z-index:3;left:2px;top:1px;min-width:13px;height:13px;padding:0 2px;border-radius:5px;font-size:9px;line-height:13px;font-weight:900;color:#101828;background:#fff2a8;pointer-events:none}.diode-mark{background:#ffcf70}.key-mark{background:#ffe08a}.gate-mark{background:#ff9c8a}.switch-mark{background:#b7f3c6}.portal-mark{background:#b8d9ff}.fork-mark{background:#d9c6ff}.cell.fork-tile{outline:2px solid #b895ff;outline-offset:-2px}.cell.gate-tile{box-shadow:inset 0 0 0 2px #e47a65}.cell.portal-tile{box-shadow:inset 0 0 0 2px #78aaf4}
