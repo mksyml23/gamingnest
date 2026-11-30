@@ -52,8 +52,11 @@ STYLE = r"""<!-- GamingNest account modal viewport layout -->
 SCRIPT = r"""<!-- GamingNest account modal keyboard support -->
 <script>
 (() => {
-    const dialog = document.getElementById('modal-account');
-    if (!dialog || typeof window.openAccount !== 'function' || typeof window.closeModal !== 'function') return;
+    const install = () => {
+        const dialog = document.getElementById('modal-account');
+        if (!dialog || dialog.dataset.gnAccountModalKeyboardReady === 'true' ||
+            typeof window.openAccount !== 'function' || typeof window.closeModal !== 'function') return;
+        dialog.dataset.gnAccountModalKeyboardReady = 'true';
 
     const closeControl = dialog.querySelector('.close-modal');
     if (closeControl) {
@@ -138,6 +141,12 @@ SCRIPT = r"""<!-- GamingNest account modal keyboard support -->
         window.visualViewport.addEventListener('scroll', syncVisualViewport, { passive: true });
     }
     window.addEventListener('resize', syncVisualViewport, { passive: true });
+    };
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', install, { once: true });
+    } else {
+        install();
+    }
 })();
 </script>"""
 
