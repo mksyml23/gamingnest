@@ -17,6 +17,9 @@ assert.match(
 );
 assert.match(idle, /savedQuests\.filter\(\(q\) => q\.completed\)/, 'legacy completed quests migrate into claim ledger');
 assert.equal((idle.match(/claimedQuestRewards: \[\]/g) || []).length, 2, 'new studio and reset start with a fresh ledger');
+assert.equal((idle.match(/const startNewStudio =/g) || []).length, 1, 'repeat builds must not duplicate new-studio logic');
+assert.equal((idle.match(/const resetStudio = async/g) || []).length, 1, 'repeat builds must not duplicate reset logic');
+assert.equal((idle.match(/GN_EXCEL_IDLE_CONTROLS_V1/g) || []).length, 1, 'stable Excel game-controls marker appears once');
 
 const start = idle.indexOf('  const claimQuestRewardOnce =');
 const end = idle.indexOf('  reactExports.useEffect(() => {', start);
