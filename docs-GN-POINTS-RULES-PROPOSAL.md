@@ -14,7 +14,7 @@ This branch is based on preview PR #32. It adds callable Functions source and ch
 
 Browser gameplay events, saved progression, and reported Parcour times are still client-reported. A player can call the callable endpoint directly with any allowed event, fabricate progress, or submit an implausibly fast but in-range time. Authentication, transaction idempotency, an event allowlist, and a daily cap do not prove that a game was played. The backend centralizes writes and reduces casual tampering; it does **not** provide anti-cheat or fair competitive rankings. Do not use points or times for prizes, purchases, access, or consequential competition. A real verifier needs authoritative game logic or server-verifiable gameplay evidence, which is outside this patch.
 
-Parcour\x27s one-time world-completion point event is awardable once per account/world. `best:<world>:<time>` events earn no points, avoiding minting points from invented unique times. Other game events remain claims and can be fabricated; the daily cap only limits volume.
+Parcour's one-time world-completion point event is awardable once per account/world. `best:<world>:<time>` events earn no points, avoiding minting points from invented unique times. Other game events remain claims and can be fabricated; the daily cap only limits volume.
 
 ## Rules required before enabling the preview backend
 
