@@ -34,7 +34,7 @@ for path in ROOT.rglob("*.html"):
 # 18 games, homepage, and the archived ACES legacy page; the old /games/index.html is retired.
 EXPECTED_TRACKERS = 20
 if tracker_count != EXPECTED_TRACKERS:
-    raise RuntimeError(f"Expected exactly {EXPECTED_TRACKERS} Umami page trackers after build, found {tracker_count}")
+    raise RuntimeError(f"Expected exactly {EXPECTED_TRACKERS} Umami trackers after build, found {tracker_count}")
 for path, updated in updates:
     path.write_text(updated, encoding="utf-8")
 
@@ -51,3 +51,7 @@ if remaining != EXPECTED_TRACKERS:
     raise RuntimeError(f"Expected {EXPECTED_TRACKERS} restricted Umami trackers after update, found {remaining}")
 
 print(f"Restricted all {remaining} Umami trackers to the two production hostnames")
+
+# Apply the modal layout after homepage generation; the next build step copies this page.
+from runpy import run_path
+run_path(str(Path(__file__).resolve().parent / "apply-account-modal-layout.py"), run_name="__main__")
