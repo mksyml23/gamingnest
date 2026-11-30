@@ -4,8 +4,10 @@ export function rewardFor(game, event) {
   if (START_GAMES.has(game) && event === 'start') return 1;
   if (game === 'neon-breach' && /^(award|kernel):[A-Za-z0-9_-]{1,80}$/.test(event)) return 5;
   if (game === 'parcour') {
-    const world=/^world:(\d+)$/.exec(event), best=/^best:(\d+):([1-9]\d{0,9})$/.exec(event);
-    if ((world && sanitizeWorld(world[1]) !== null) || (best && sanitizeWorld(best[1]) !== null)) return 10;
+    const world=/^world:(\d+)$/.exec(event);
+    if (world && sanitizeWorld(world[1]) !== null) return 10;
+    // Best-time strings are client-reported and do not mint points.
+    return 0;
   }
   if (game === 'spacejumper') { const m = /^level:(\d+)$/.exec(event); return m ? (SPACE_LEVEL_POINTS[Number(m[1])] || 0) : 0; }
   if (game === 'idlegamedev' && /^(quest|legacy):[A-Za-z0-9_-]{1,100}(?::[1-9]\d{0,5})?$/.test(event)) return 5;
@@ -51,19 +53,6 @@ export function collectSaveEvents(key, before, after) {
     for(let i=old+1;i<=next && i-old<=1000;i++) out.push({game:'stockmarket',event:`profit:${i}`});
   }
   return out.filter(x=>rewardFor(x.game,x.event)>0);
-}
-// Transaction callback is injectable to test repeat submissions and errors without touching Firebase.
-export function applyUniqueAward({ runTransaction, db, eventRef, summaryRef, leaderboardRef, points, payload, timestamp, displayName }) {
-  return runTransaction(db, async tx => {
-    const event = await tx.get(eventRef);
-    if (event.exists()) return false;
-    const summary = await tx.get(summaryRef);
-    const total = Number(summary.data()?.totalPoints || 0) + points;
-    tx.set(eventRef, { ...payload, points, createdAt: timestamp() });
-    tx.set(summaryRef, { totalPoints: total, updatedAt: timestamp() }, { merge: true });
-    tx.set(leaderboardRef, { displayName, totalPoints: total, updatedAt: timestamp() }, { merge: true });
-    return true;
-  });
 }
 export function sortLeaderboard(rows) {
   return [...rows].sort((a,b)=>(Number(b.totalPoints)-Number(a.totalPoints)) || String(a.displayName||'').localeCompare(String(b.displayName||'')) || String(a.uid||'').localeCompare(String(b.uid||'')));
