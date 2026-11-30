@@ -1,20 +1,19 @@
 import { auth, firestore } from './firebase-app.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js';
-import { collection, doc, getDocs, limit, orderBy, query, runTransaction, serverTimestamp, where } from 'https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js';
-import { rewardFor, sanitizeWorld, collectSaveEvents, SPACE_LEVEL_POINTS, applyUniqueAward, sortLeaderboard } from './game-points-core.js';
+import { collection, getDocs, limit, orderBy, query, where } from 'https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js';
+import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/12.1.0/firebase-functions.js';
+import { rewardFor, sanitizeWorld, collectSaveEvents, SPACE_LEVEL_POINTS, sortLeaderboard } from './game-points-core.js';
+
+const functions = getFunctions(auth.app, 'europe-west1');
+const claimGamePoint = httpsCallable(functions, 'claimGamePoint');
+const submitParcourScoreCall = httpsCallable(functions, 'submitParcourScore');
 
 let currentUser = null;
 const pendingStarts = new Set();
-const safeId = value => String(value).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 140);
 function award(game, event) {
-  const points = rewardFor(game, event), user = currentUser;
-  if (!user || !points) return Promise.resolve(false); // guests earn no account-bound points
-  const eventRef = doc(firestore, 'users', user.uid, 'gamePoints', safeId(`${game}_${event}`));
-  const summaryRef = doc(firestore, 'users', user.uid, 'gamePoints', 'summary');
-  const leaderboardRef = doc(firestore, 'pointsLeaderboard', user.uid);
-  const displayName = String(user.displayName || user.email?.split('@')[0] || 'Player').replace(/[<>]/g, '').slice(0, 24);
-  return applyUniqueAward({runTransaction, db:firestore, eventRef, summaryRef, leaderboardRef, points, payload:{game,event}, displayName, timestamp:serverTimestamp})
-    .catch(error => { console.warn('[GamingNest points] award not saved; preview rules/backend may not be configured', error); return false; });
+  if (!currentUser || !rewardFor(game, event)) return Promise.resolve(false);
+  return claimGamePoint({ game, event }).then(result => !!result.data?.awarded)
+    .catch(error => { console.warn('[GamingNest points] trusted award endpoint unavailable; points were not saved', error); return false; });
 }
 function markGameStarted(game) { pendingStarts.add(game); if (currentUser) return award(game, 'start'); return Promise.resolve(false); }
 function completeParcourWorld(world, time, previousBest) {
@@ -25,13 +24,16 @@ function completeParcourWorld(world, time, previousBest) {
   return true;
 }
 async function submitParcourScore(name, time, difficulty, world) {
-  const user=currentUser, w=sanitizeWorld(world), seconds=typeof time==='number'?time:Number(String(time).replace(/[^\d.]/g,''));
-  if (!user || !w || !Number.isFinite(seconds) || seconds<=0 || seconds>86400) return false;
-  const ref=doc(firestore,'parcourLeaderboard',`${user.uid}_w${w}`);
-  try { return await runTransaction(firestore, async tx => {
-    const old=await tx.get(ref); if(old.exists() && Number(old.data().timeSeconds)<=seconds) return true;
-    tx.set(ref,{uid:user.uid,name:String(name||user.displayName||user.email?.split('@')[0]||'Player').replace(/[<>]/g,'').slice(0,24),world:`World ${w}`,worldIndex:w,timeSeconds:seconds,time:seconds,difficulty:String(difficulty||'Normal').slice(0,20),updatedAt:serverTimestamp()}); return true;
-  }); } catch(error) { console.warn('[Parcour leaderboard] score not saved; preview rules/backend may not be configured',error); return false; }
+  const w = sanitizeWorld(world);
+  const seconds = typeof time === 'number' ? time : Number(String(time).replace(/[^\d.]/g, ''));
+  if (!currentUser || !w || !Number.isFinite(seconds) || seconds < 1 || seconds > 86400) return false;
+  try {
+    const result = await submitParcourScoreCall({ worldIndex: w, timeSeconds: seconds, difficulty: String(difficulty || 'Normal') });
+    return !!result.data?.accepted;
+  } catch (error) {
+    console.warn('[Parcour leaderboard] trusted score endpoint unavailable; score was not saved', error);
+    return false;
+  }
 }
 async function getParcourScores(world) {
   const w=sanitizeWorld(world);
