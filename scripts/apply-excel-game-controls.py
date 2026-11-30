@@ -71,6 +71,17 @@ PATCH_BLOB = (
     '5p+L/wcjsVfN'
 )
 PATCHES = json.loads(zlib.decompress(base64.b64decode(PATCH_BLOB)))
+# The quest-ledger patch changes the save-reset block below this helper, so a
+# whole-block marker is unstable between builds. Keep an independent marker.
+for item in PATCHES:
+    if item['file'] == 'soepgames/games/idlegamedev.html' and item['label'].endswith(':30781'):
+        stable_marker = '  // GN_EXCEL_IDLE_CONTROLS_V1'
+        needle = '  const startNewStudio = (name) => {'
+        if stable_marker not in item['new']:
+            if item['new'].count(needle) != 1:
+                raise RuntimeError('Expected one Idle Game Dev new-studio insertion')
+            item['new'] = item['new'].replace(needle, stable_marker + '\n' + needle, 1)
+        item['marker'] = stable_marker
 
 def apply_patch(path, old, new, marker, label):
     text = path.read_bytes().decode('utf-8').replace('\r\n', '\n')
