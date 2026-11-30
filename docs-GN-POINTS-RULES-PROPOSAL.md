@@ -1,41 +1,55 @@
-# GamingNest points and leaderboard rules proposal (NOT DEPLOYED)
+# GamingNest account points backend (preview-only)
 
-Repository audit: there is no Firestore rules file in this repository. Do not replace the live rules with this fragment; merge/review against the actual deployed rules first. Existing `/users/{uid}/games/{gameId}` save behavior must remain untouched. This proposal is not proof that current Firebase rules permit these writes.
+This branch is based on preview PR #32. It adds callable Functions source and changes the browser client to submit award claims and Parcour best times through authenticated callable endpoints. **No functions were deployed, no Firebase settings or rules were changed, and no merge/live deploy was performed.** The repository has no `firebase.json` or Firestore rules file; current deployed rules/project billing were not available for verification. Existing `/users/{uid}/games/{gameId}` saves are unchanged.
 
-## Required production security boundary
+## What the server enforces
 
-The browser currently reports game events and scores, so every client-supplied reward and Parcour time is forgeable. Owner checks, event deduplication, type checks, and bounded fields do **not** establish gameplay authenticity. For production, clients should have read-only access to the public leaderboard and no write access to points ledger/summary/leaderboard. A trusted Cloud Function or server must validate event eligibility and atomically write:
+- Firebase Authentication is required. The UID is read only from the verified callable auth context; caller-supplied UID, display name, and point value are ignored.
+- The server allowlists event shapes and point values. Event document keys are deterministic SHA-256 hashes; the ledger entry, account summary, public points row, and per-day counter update atomically in a Firestore transaction.
+- Repeated event submissions do not award twice. A configurable per-account UTC-day cap (`GN_POINTS_DAILY_AWARD_LIMIT`, default 100, accepted range 1–1000) bounds accidental or basic automated over-submission.
+- Public Parcour submissions must have world 1–100, time 1–86400 seconds, and a short safe difficulty string. The server stores only the best submitted time per authenticated account/world, private under that account plus a public minimal row; client-supplied names and IDs are ignored.
+- Points and Parcour writes are no longer made directly by the browser. The browser uses `claimGamePoint` and `submitParcourScore` in `europe-west1` and fails closed if the endpoints are unavailable.
 
-- `users/{uid}/gamePoints/{eventId}` (immutable, deduplication record)
-- `users/{uid}/gamePoints/summary` (aggregate)
-- `pointsLeaderboard/{uid}` (public, minimal display name + aggregate)
-- `parcourLeaderboard/{uid}_w{world}` (best accepted online score)
+## Important: this is not gameplay verification
 
-The client preview code is not anti-cheat. Until a trusted verifier exists, do not advertise points as tamper-proof or use them for value, prizes, access, or competitive results.
+Browser gameplay events, saved progression, and reported Parcour times are still client-reported. A player can call the callable endpoint directly with any allowed event, fabricate progress, or submit an implausibly fast but in-range time. Authentication, transaction idempotency, an event allowlist, and a daily cap do not prove that a game was played. The backend centralizes writes and reduces casual tampering; it does **not** provide anti-cheat or fair competitive rankings. Do not use points or times for prizes, purchases, access, or consequential competition. A real verifier needs authoritative game logic or server-verifiable gameplay evidence, which is outside this patch.
 
-## Additive rules sketch
+Parcour\x27s one-time world-completion point event is awardable once per account/world. `best:<world>:<time>` events earn no points, avoiding minting points from invented unique times. Other game events remain claims and can be fabricated; the daily cap only limits volume.
 
-Merge these match blocks into the existing rules file after checking for overlapping wildcard matches. The write-deny blocks intentionally require the trusted service/Admin SDK (which bypasses client rules); they mean this browser-only preview will not persist points under a strict deployment until the backend exists.
+## Rules required before enabling the preview backend
+
+There is no rules source in this repository, so this is an **additive fragment only**, not a complete rules file. Merge it into the actual deployed rules after reviewing the full rules for overlapping wildcard matches. Firestore allows a request if *any* matching rule grants it, so an existing permissive catch-all can defeat a `false` here. Preserve the existing game-save match and test the merged rules before deployment. The Admin SDK used by Functions bypasses these client rules.
 
 ```firestore
 match /users/{uid}/gamePoints/{entryId} {
-  allow read: if request.auth != null && request.auth.uid == uid;
-  allow write: if false; // trusted verifier only
+  allow get, list: if request.auth != null && request.auth.uid == uid;
+  allow create, update, delete: if false;
+}
+match /users/{uid}/gamePointsControl/{bucket} {
+  allow read, write: if false;
+}
+match /users/{uid}/parcourScores/{world} {
+  allow get, list: if request.auth != null && request.auth.uid == uid;
+  allow create, update, delete: if false;
 }
 match /pointsLeaderboard/{uid} {
   allow read: if true;
-  allow write: if false; // trusted verifier only
+  allow write: if false;
 }
 match /parcourLeaderboard/{entryId} {
   allow read: if true;
-  allow write: if false; // validate score server-side; client times are forgeable
+  allow write: if false;
 }
 ```
 
-If a temporary client-write experiment is separately approved, use owner-only create/update, immutable event IDs, strict field whitelists and ranges, never trust the aggregate, and label leaderboard data unverified. Even those checks do not prevent a signed-in player from directly submitting fabricated events or faster times. No rules were changed or deployed for this preview.
+The public collections expose public display names, aggregate points, and best times. Rows do not include email addresses. The document IDs are account-specific; review whether that level of public pseudonymous identifier exposure is acceptable before use.
 
-## Preview data
+## Setup / deployment prerequisites (not run)
 
-The points leaderboard intentionally exposes account display name (or email prefix fallback) and total points publicly. Confirm that privacy choice before production. Existing save documents and paths are not migrated or rewritten.
+1. Confirm the intended Firebase project and obtain its existing Firestore rules; do not replace them with this fragment. Review overlap and retain all existing save/account rules.
+2. Confirm project billing/Functions eligibility and authorized Firebase deployment access. Cloud Functions deployment may require the Blaze billing plan even though this code is bounded to a few instances; verify current project eligibility, budget alerts, and quotas before enabling it.
+3. Install `functions/` dependencies and run its unit tests. Configure/deploy only these two callable functions to `europe-west1` after staging rules are reviewed; do not deploy from this branch without explicit approval.
+4. Optionally set `GN_POINTS_DAILY_AWARD_LIMIT` (1–1000) and `GN_REQUIRE_APP_CHECK=true` in the Functions runtime. App Check is an abuse signal, not proof of gameplay, and requires its web provider to be configured in the client/project first.
+5. Run Firestore Rules and callable integration tests against a dedicated local emulator project. No emulator config/rules source or Firebase CLI was present in this repository; no real project or user data should be used for this step.
 
-Space Jumper currently persists a high-score counter (`astroBirdHighScore`), not discrete level-completion records. The preview maps the workbook's 3/5/10/15/20/25/50/100 thresholds to that saved counter; these are score milestones, not verified level completions. That mapping must be confirmed before production. The local event hook awards only newly crossed thresholds, and client-supplied progress remains forgeable.
+Existing saves are not read, migrated, deleted, or rewritten by this backend. No credentials, private keys, or real user data are included in the patch.
