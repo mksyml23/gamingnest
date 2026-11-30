@@ -8,8 +8,8 @@ PATCHES = json.loads(zlib.decompress(base64.b85decode(DATA)).decode())
 def apply_patch(relative_path, block):
     path = ROOT / relative_path
     raw = path.read_bytes().decode("utf-8")
-    newline = "\\r\\n" if "\\r\\n" in raw else "\\n"
-    text = raw.replace("\\r\\n", "\\n")
+    newline = "\r\n" if "\r\n" in raw else "\n"
+    text = raw.replace("\r\n", "\n")
     if block in text:
         return
     marker = "</body>"
@@ -18,7 +18,7 @@ def apply_patch(relative_path, block):
         raise RuntimeError(f"Expected exactly one </body> in {relative_path}; found {count}")
     if "id=\\\"gn-game-nav-style\\\"" in text or "id=\\\"gn-game-controls-script\\\"" in text:
         raise RuntimeError(f"Partial/conflicting game controls patch in {relative_path}")
-    path.write_bytes(text.replace(marker, block + "\\n" + marker, 1).replace("\\n", newline).encode("utf-8"))
+    path.write_bytes(text.replace(marker, block + "\n" + marker, 1).replace("\n", newline).encode("utf-8"))
 
 for relative_path, block in PATCHES.items():
     apply_patch(relative_path, block)
