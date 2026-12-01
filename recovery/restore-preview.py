@@ -17,7 +17,9 @@ subprocess.run(["git", "apply", "--exclude=netlify.toml", "--check", "-"], cwd=r
 subprocess.run(["git", "apply", "--exclude=netlify.toml", "-"], cwd=root, input=patch, check=True)
 print("Points work restored as uncommitted changes. Review and test before deployment.")
 
-import shutil
-for relative in ("functions/points-core.js", "functions/like-reward-guard.test.js"):
-    shutil.copyfile(root / "recovery" / "overrides" / relative, root / relative)
-print("Preview overrides applied.")
+OVERRIDES = {'functions/points-core.js': ('recovery/overrides/points-core.js.gz.b64', '602b8e2f41caaa4fd7064cf0eff3b759d9fdf2178317e292360037498e0e28af'), 'functions/like-reward-guard.test.js': ('recovery/overrides/like-reward-guard.test.js.gz.b64', '805d40b4b34b3fd4807e410d2a1fb90b2afa2c08e984bc7a052efd3b41912b18')}
+for target, (source, expected) in OVERRIDES.items():
+    data = gzip.decompress(base64.b64decode((root / source).read_text(), validate=True))
+    if hashlib.sha256(data).hexdigest() != expected: raise SystemExit("Preview override checksum mismatch")
+    (root / target).write_bytes(data)
+print("Preview overrides verified and applied.")
