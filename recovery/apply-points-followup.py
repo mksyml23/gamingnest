@@ -14,3 +14,17 @@ for name, entry in DATA.items():
     if digest(text)!=entry["new"]: raise SystemExit(f"Output checksum mismatch for {name}")
     path.write_text(text,encoding="utf-8")
 print("Points preview follow-up applied and verified.")
+
+# Normal levels report completion at the transition; boss levels already report
+# it on boss defeat, so do not send that event a second time.
+paddle = ROOT / "soepgames/games/paddleboss.html"
+text = paddle.read_text(encoding="utf-8")
+old = "function advanceLevel() {\n      GameState.level++;"
+new = "function advanceLevel() {\n      if (!BOSS_LEVELS.has(GameState.level)) window.GamingNestPoints?.recordCompletedLevel('paddleboss', GameState.level);\n      GameState.level++;"
+if text.count(new) == 1:
+    pass
+elif text.count(old) == 1 and text.count(new) == 0:
+    paddle.write_text(text.replace(old, new), encoding="utf-8")
+else:
+    raise SystemExit("Unexpected Paddle Boss level-transition source")
+print("Paddle Boss level-event wiring verified.")
