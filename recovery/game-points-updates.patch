@@ -1,0 +1,90 @@
+--- a/soepgames/games/paddleboss.html
++++ b/soepgames/games/paddleboss.html
+@@ -823,6 +823,9 @@
+     }
+ 
+     function defeatBoss() {
++      // The boss defeat is the gameplay completion moment; ignore any duplicate
++      // transition callback and record this level before the victory UI delay.
++      if (!GameState.bossFight || !GameState.boss) return;
+       GameState.bossFight = false;
+       GameState.bossDefeatedCount++;
+       const isLevel10 = GameState.boss.isLevel10;
+@@ -838,11 +841,13 @@
+         : "BOSS: Impossible! I have been defeated...";
+ 
+       showDialogue(victoryDialogue, 3000);
++      // Completion is earned on the boss defeat, not after the 2-second UI
++      // transition. The callable still rejects this unverified client hint.
++      window.GamingNestPoints?.recordCompletedLevel('paddleboss', GameState.level);
+ 
+       if (isLevel10) {
+-        // Final stage and final boss are separate agreed rewards. These browser
+-        // callbacks are only event hints; points remain fail-closed server-side.
+-        window.GamingNestPoints?.recordCompletedLevel('paddleboss', GameState.level);
++        // The final boss reward is separate from the final-stage reward above.
++        // This browser callback is only a hint; server verification stays closed.
+         window.GamingNestPoints?.recordFinalBossDefeat('paddleboss');
+         GameState.gameOver = true;
+         if (finalVictoryTimeout) clearTimeout(finalVictoryTimeout);
+@@ -862,7 +867,6 @@
+     }
+ 
+     function advanceLevel() {
+-      window.GamingNestPoints?.recordCompletedLevel('paddleboss', GameState.level);
+       GameState.level++;
+       GameState.brickRows = Math.min(GameState.brickRows + 1, 6);
+       GameState.brickCols = Math.min(GameState.brickCols + 1, 8);
+--- a/tests/game-event-wiring.test.mjs
++++ b/tests/game-event-wiring.test.mjs
+@@ -27,10 +27,16 @@
+   assert.equal(completedLevelEvent('pixelstack', 2, false), null);
+ });
+ 
+-test('Paddle Boss reports stages at transition and final stage/boss on actual final defeat', () => {
++test('Paddle Boss reports each cleared stage immediately, with a separate final-boss reward', () => {
+   const html = source('paddleboss.html');
+-  assert.match(html, /function advanceLevel\(\) \{\s*window\.GamingNestPoints\?\.recordCompletedLevel\('paddleboss', GameState\.level\);\s*GameState\.level\+\+/);
+-  assert.match(html, /if \(isLevel10\) \{[\s\S]*?recordCompletedLevel\('paddleboss', GameState\.level\);\s*window\.GamingNestPoints\?\.recordFinalBossDefeat\('paddleboss'\);\s*GameState\.gameOver = true/);
++  const defeat = html.match(/function defeatBoss\(\) \{([\s\S]*?)\n    \}/)?.[1] || '';
++  const advance = html.match(/function advanceLevel\(\) \{([\s\S]*?)\n    \}/)?.[1] || '';
++  assert.match(html, /level: 1,/);
++  assert.match(defeat, /if \(!GameState\.bossFight \|\| !GameState\.boss\) return;/);
++  assert.match(defeat, /showDialogue\(victoryDialogue, 3000\);[\s\S]*?recordCompletedLevel\('paddleboss', GameState\.level\);[\s\S]*?if \(isLevel10\)[\s\S]*?recordFinalBossDefeat\('paddleboss'\)/);
++  assert.doesNotMatch(advance, /recordCompletedLevel/);
++  assert.equal((html.match(/recordCompletedLevel\('paddleboss', GameState\.level\)/g) || []).length, 1);
++  assert.equal(rewardFor('paddleboss', completedLevelEvent('paddleboss', 1, true)), 1);
+   assert.equal(rewardFor('paddleboss', completedLevelEvent('paddleboss', 10, true)), 1);
+   assert.equal(rewardFor('paddleboss', finalBossDefeatEvent('paddleboss', true)), 5);
+   assert.equal(completedLevelEvent('paddleboss', 11, true), null);
+@@ -64,7 +70,7 @@
+   const html = source('justclick.html');
+   assert.match(html, /GLOBAL LEADERBOARDS/);
+   assert.match(html, /api\.jsonbin\.io/);
+-  assert.match(html, /top-5 reward is 5 points/i);
++  assert.match(html, /top 5 = 5/i);
+   assert.doesNotMatch(html, /record(?:CompletedLevel|FinalBossDefeat|LocalMatchCompletion|SpendTheMoneyQuest)\s*\(/);
+   assert.equal(rewardFor('justclick', 'start'), 3);
+   assert.equal(rewardFor('justclick', 'rank:1'), 0);
+--- a/tests/points-account-e2e.test.mjs
++++ b/tests/points-account-e2e.test.mjs
+@@ -121,7 +121,7 @@
+   }
+   await waitFor(() => likeOutcomes.length === 12, 'concurrent like calls did not settle');
+   assert.equal(likeOutcomes.filter(result => result.status === 'awarded').length, 1);
+-  assert.equal(likeOutcomes.filter(result => result.status === 'saved-no-reward').length, 11);
++  assert.equal(likeOutcomes.filter(result => result.status === 'already-awarded').length, 11, 'repeated idempotent likes report the existing lifetime award');
+   assert.equal(db.read('users/account-a/canonicalGameLikes/tag')?.liked, true);
+   assert.equal(db.read('users/account-a/gamePoints/summary')?.totalPoints, 8);
+ 
+--- a/soepgames/games/justclick.html
++++ b/soepgames/games/justclick.html
+@@ -752,7 +752,7 @@
+ <div id="leaderboard-modal" class="hidden" onclick="if(event.target==this)this.classList.add('hidden')">
+     <div class="modal-box" style="width: 550px; max-width: 95vw;">
+         <h2>GLOBAL LEADERBOARDS</h2>
+-        <p style="font-size:10px; text-align:center;">Global scores are community-submitted and may be unverified. The planned top-5 reward is 5 points; rank points remain paused until scores can be verified.</p>
++        <p style="font-size:10px; text-align:center;">Global scores are community-submitted and may be unverified. Planned points are per time board (highest tier only): top 10 = 3, top 5 = 5, top 3 = 10, #1 = 20. Rank points remain paused until scores can be verified; no points are currently credited for these ranks.</p>
+         <div style="margin-bottom: 15px; display: flex; gap: 4px; overflow-x: auto; padding-bottom: 5px;">
+             <button onclick="renderLeaderboardTab('level')" class="tab-btn" style="width:auto; font-size: 10px; padding: 4px 8px;">LEVELS</button>
+             <button onclick="renderLeaderboardTab('mode_1')" class="tab-btn" style="width:auto; font-size: 10px; padding: 4px 8px;">1s</button>
