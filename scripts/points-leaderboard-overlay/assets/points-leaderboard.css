@@ -1,0 +1,49 @@
+/* GamingNest points dock and compact leaderboard drawer */
+.gn-points-dock,
+.gn-points-close { font: inherit; }
+.gn-points-dock {
+  position: fixed; z-index: 30004; left: 0; top: 50%; transform: translateY(-50%);
+  display: grid; justify-items: center; gap: 6px; width: 48px; min-height: 116px;
+  padding: 14px 7px; border: 1px solid rgba(119,224,255,.48); border-left: 0;
+  border-radius: 0 17px 17px 0; color: #effaff; cursor: pointer;
+  background: linear-gradient(155deg, #153454 0%, #102138 54%, #241944 100%);
+  box-shadow: 0 10px 32px rgba(0,0,0,.42), inset 0 1px rgba(255,255,255,.12);
+  transition: width .2s ease, filter .2s ease, box-shadow .2s ease;
+}
+.gn-points-dock:hover { width: 56px; filter: brightness(1.18); box-shadow: 0 12px 36px rgba(0,0,0,.5), 0 0 18px rgba(66,209,255,.2); }
+.gn-points-dock:focus-visible, .gn-points-close:focus-visible { outline: 3px solid #ffe66d; outline-offset: 3px; }
+.gn-points-dock__icon { color: #ffe66d; font-size: 1.28rem; line-height: 1; text-shadow: 0 0 14px rgba(255,230,109,.65); }
+.gn-points-dock__label { writing-mode: vertical-rl; transform: rotate(180deg); font: 800 .76rem/1 system-ui,sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+.gn-points-backdrop { position: fixed; z-index: 30001; inset: 0; background: rgba(3,7,18,.58); backdrop-filter: blur(3px); }
+.gn-points-drawer {
+  box-sizing: border-box; position: fixed; z-index: 30002; left: 0; top: 50%; transform: translateY(-50%);
+  width: min(420px, calc(100vw - 52px)); max-height: min(82vh, 760px); max-height: min(82dvh, 760px);
+  overflow: auto; overscroll-behavior: contain; padding: 27px 22px 22px 26px;
+  color: #edf5ff !important; background: radial-gradient(ellipse at 0 0, rgba(31,110,155,.23), transparent 48%), linear-gradient(155deg,#111b2b,#0b1220 72%,#15122a) !important;
+  border: 1px solid rgba(113,214,255,.35) !important; border-left: 0 !important; border-radius: 0 24px 24px 0 !important;
+  box-shadow: 18px 20px 70px rgba(0,0,0,.55), inset 0 1px rgba(255,255,255,.08);
+  animation: gn-points-enter .22s cubic-bezier(.2,.8,.2,1) both;
+}
+.gn-points-drawer[hidden], .gn-points-backdrop[hidden] { display: none !important; }
+.gn-points-drawer #points-heading { margin: 0 44px 18px 0; color: #f7fbff; font-size: clamp(1.25rem,4vw,1.65rem); line-height: 1.2; letter-spacing: -.025em; }
+.gn-points-drawer h3 { color: #d8edff; }
+.gn-points-drawer #points-account-status { padding: 13px 14px; border: 1px solid rgba(108,195,255,.2); border-radius: 14px; background: rgba(255,255,255,.045); color: #c8d7e9; line-height: 1.55; }
+.gn-points-drawer #points-account-status button { border: 1px solid rgba(103,221,255,.48); border-radius: 10px; margin-top: 8px; padding: 9px 12px; color: #f1fbff; background: #12324a; cursor: pointer; }
+.gn-points-drawer #points-leaderboard-body ol { display: grid; gap: 9px; list-style: none; margin: 12px 0; padding: 0; }
+.gn-points-drawer #points-leaderboard-body li { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid rgba(155,190,222,.13); border-radius: 13px; background: rgba(255,255,255,.045); color: #d8e5f4; }
+.gn-points-drawer #points-leaderboard-body li:nth-child(-n+3) { border-color: rgba(255,219,103,.28); background: linear-gradient(100deg,rgba(255,211,91,.09),rgba(255,255,255,.035)); }
+.gn-points-drawer #points-leaderboard-body li strong { color: #ffe66d; white-space: nowrap; }
+.gn-points-drawer #guest-points-preview { margin-top: 18px !important; padding: 16px !important; border: 1px solid rgba(170,145,255,.28); background: linear-gradient(145deg,rgba(105,76,185,.16),rgba(255,255,255,.035)) !important; }
+.gn-points-drawer #guest-points-preview h3 { margin-top: 0; }
+.gn-points-drawer #guest-points-preview-total { color: #ffe66d; font-size: 1.25em; }
+.gn-points-drawer small, .gn-points-drawer #guest-points-preview-note { color: #aebed1; line-height: 1.5; }
+.gn-points-close { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid rgba(255,255,255,.14); border-radius: 11px; color: #eaf6ff; background: rgba(255,255,255,.07); font-size: 1.55rem; line-height: 1; cursor: pointer; }
+.gn-points-close:hover { color: #ffe66d; background: rgba(255,255,255,.12); }
+@keyframes gn-points-enter { from { opacity: .65; transform: translate(-10px,-50%); } to { opacity: 1; transform: translate(0,-50%); } }
+@media (max-width: 600px) {
+  .gn-points-dock { width: 42px; min-height: 102px; padding: 12px 6px; }
+  .gn-points-drawer { width: min(390px, calc(100vw - 44px)); max-height: min(78vh, 680px); max-height: min(78dvh, 680px); padding: 24px 16px 18px 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gn-points-dock, .gn-points-drawer { animation: none !important; transition: none !important; }
+}
