@@ -14,7 +14,8 @@
 .gn-points-dock:focus-visible, .gn-points-close:focus-visible { outline: 3px solid #ffe66d; outline-offset: 3px; }
 .gn-points-dock__icon { color: #ffe66d; font-size: 1.28rem; line-height: 1; text-shadow: 0 0 14px rgba(255,230,109,.65); }
 .gn-points-dock__label { writing-mode: vertical-rl; transform: rotate(180deg); font: 800 .76rem/1 system-ui,sans-serif; letter-spacing: .12em; text-transform: uppercase; }
-.gn-points-backdrop { position: fixed; z-index: 30001; inset: 0; background: rgba(3,7,18,.58); backdrop-filter: blur(3px); }
+.gn-points-dock[aria-expanded="true"] { visibility: hidden; pointer-events: none; }
+.gn-points-backdrop { position: fixed; z-index: 30001; inset: 0; background: rgba(3,7,18,.14); }
 .gn-points-drawer {
   box-sizing: border-box; position: fixed; z-index: 30002; left: 0; top: 50%; transform: translateY(-50%);
   width: min(420px, calc(100vw - 52px)); max-height: min(82vh, 760px); max-height: min(82dvh, 760px);
