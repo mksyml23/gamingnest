@@ -44,7 +44,7 @@ MARKER = "<!-- GN_PREVIEW_ISOLATION -->"
 HEADER_MARKER = "# GN_PREVIEW_ISOLATION_BEGIN"
 HEADER_BLOCK = """# GN_PREVIEW_ISOLATION_BEGIN
 /*
-  Content-Security-Policy: default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; frame-src 'self'; form-action 'self'; object-src 'none'; base-uri 'self'
+  Content-Security-Policy: default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://gamingnest-first-open-isolated-test.mksyml2-lukianets.workers.dev/health; frame-src 'self'; form-action 'self'; object-src 'none'; base-uri 'self'
 # GN_PREVIEW_ISOLATION_END
 """
 
@@ -59,7 +59,29 @@ def install() -> int:
         raise RuntimeError("preview isolation inputs are missing; refusing to build an unguarded preview")
 
     target_js = PUBLISH / "preview-isolation.js"
-    shutil.copyfile(SOURCE, target_js)
+    # Only preview #37 gets a narrow diagnostic. No auth, points requests or writes.
+    # Keep nativeFetch private; all ordinary cross-origin fetches remain blocked.
+    guard = SOURCE.read_text(encoding="utf-8")
+    marker = '  const nativeFetch = window.fetch.bind(window);'
+    if guard.count(marker) != 1:
+        raise RuntimeError("preview network guard changed; refusing diagnostic install")
+    probe = '''
+  if (location.origin === "https://deploy-preview-37--soepgames.netlify.app") {
+    Object.defineProperty(window, "__GN_TEST_WORKER_HEALTH__", { value: async () => {
+      const r = await nativeFetch("https://gamingnest-first-open-isolated-test.mksyml2-lukianets.workers.dev/health", {
+        method: "GET", mode: "cors", credentials: "omit", redirect: "error", cache: "no-store", referrerPolicy: "no-referrer"
+      });
+      if (!r.ok) throw new Error("test worker health unavailable");
+      const data = await r.json();
+      if (data.ok !== true || data.mode !== "isolated-first-open-test" || data.writesEnabled !== false || data.productionReadiness !== false) {
+        throw new Error("test worker is not safely isolated");
+      }
+      return { connected: true, writesEnabled: false, productionReadiness: false };
+    }, configurable: false, writable: false });
+  }
+'''
+    guard = guard.replace(marker, marker + probe)
+    target_js.write_text(guard, encoding="utf-8")
 
     html_files = sorted(path for path in PUBLISH.rglob("*.html") if path.name != "robots.html")
     if not html_files:
