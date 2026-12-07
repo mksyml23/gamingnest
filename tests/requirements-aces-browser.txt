@@ -1,0 +1,2 @@
+# Pinned browser automation dependency for the isolated ACES CI smoke.
+playwright==1.65.2
