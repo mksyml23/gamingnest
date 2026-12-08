@@ -153,6 +153,9 @@ def run() -> None:
     thread.start()
     external_attempts = 0
     browser = None
+    page = None
+    page_errors = 0
+    asset_failures = 0
     stage = "starting Playwright"
     try:
         with sync_playwright() as playwright:
@@ -199,6 +202,17 @@ def run() -> None:
 
             context.route_web_socket("**/*", block_websocket)
             page = context.new_page()
+            def note_page_error(_error) -> None:
+                nonlocal page_errors
+                page_errors += 1
+
+            def note_response(response) -> None:
+                nonlocal asset_failures
+                if response.status >= 400:
+                    asset_failures += 1
+
+            page.on('pageerror', note_page_error)
+            page.on('response', note_response)
             page.add_init_script("""
                 (() => {
                   window.__acesCanvasOps = 0;
@@ -226,7 +240,25 @@ def run() -> None:
             _require(page.locator("#aces-save-panel").evaluate("e => getComputedStyle(e).display === 'none'"),
                      "synthetic guest save did not launch")
             stage = "waiting for the ACES hub"
-            page.locator("#hub-instant-start-btn").wait_for(state="visible", timeout=30_000)
+            try:
+                page.locator("#hub-instant-start-btn").wait_for(state="visible", timeout=30_000)
+            except Exception:
+                # Fixed boolean/count diagnostics only: never print page text, URLs or user data.
+                diag = page.evaluate("""() => {
+                  const root = document.querySelector('#root');
+                  const panel = document.querySelector('#aces-save-panel');
+                  const text = document.body?.innerText || '';
+                  return {
+                    rootChildren: root?.childElementCount || 0,
+                    canvasCount: document.querySelectorAll('canvas').length,
+                    hubButtonCount: document.querySelectorAll('#hub-instant-start-btn').length,
+                    startupFailed: text.includes('The game failed to start.'),
+                    languageScreen: text.includes('SELECT LANGUAGE / TAAL'),
+                    savePanelVisible: !!panel && getComputedStyle(panel).display !== 'none'
+                  };
+                }""")
+                print(f"Safe diagnostics: {diag}; bundle_served={server.game_bundle_served}; page_errors={page_errors}; http_failures={asset_failures}; blocked_external={external_attempts}", file=sys.stderr)
+                raise
             _require(page.locator("#hub-instant-start-btn").count() == 1,
                      "real ACES hub did not render its evaluation control")
             stage = "starting the evaluation game"
