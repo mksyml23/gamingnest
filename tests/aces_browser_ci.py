@@ -131,9 +131,13 @@ class PreviewHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
+class SmokeFailure(RuntimeError):
+    """A fixed, reviewed assertion message safe to include in CI output."""
+
+
 def _require(condition: bool, message: str) -> None:
     if not condition:
-        raise RuntimeError(message)
+        raise SmokeFailure(message)
 
 
 def run() -> None:
@@ -149,8 +153,10 @@ def run() -> None:
     thread.start()
     external_attempts = 0
     browser = None
+    stage = "starting Playwright"
     try:
         with sync_playwright() as playwright:
+            stage = "launching isolated Chromium"
             executable = os.environ.get("ACES_CHROMIUM_EXECUTABLE") or shutil.which("chromium")
             launch_options = {
                 "headless": True,
@@ -171,6 +177,7 @@ def run() -> None:
             if executable:
                 launch_options["executable_path"] = executable
             browser = playwright.chromium.launch(**launch_options)
+            stage = "configuring isolated browser context"
             context = browser.new_context(service_workers="block", accept_downloads=False)
 
             def block_external(route) -> None:
@@ -207,25 +214,34 @@ def run() -> None:
                   }
                 })();
             """)
+            stage = "loading the ACES page"
             page.goto(f"http://127.0.0.1:{server.server_port}/games/aces.html", wait_until="domcontentloaded", timeout=30_000)
+            stage = "waiting for synthetic guest-save status"
             page.locator("#aces-save-status").wait_for(state="visible", timeout=30_000)
+            stage = "checking synthetic guest-save status"
             page.wait_for_function(
                 "document.querySelector('#aces-save-status')?.textContent === 'Guest: saved on this device'",
                 timeout=30_000,
             )
             _require(page.locator("#aces-save-panel").evaluate("e => getComputedStyle(e).display === 'none'"),
                      "synthetic guest save did not launch")
+            stage = "waiting for the ACES hub"
             page.locator("#hub-instant-start-btn").wait_for(state="visible", timeout=30_000)
             _require(page.locator("#hub-instant-start-btn").count() == 1,
                      "real ACES hub did not render its evaluation control")
+            stage = "starting the evaluation game"
             page.locator("#hub-instant-start-btn").click(timeout=10_000)
+            stage = "waiting for gameplay canvas"
             page.locator("canvas").first.wait_for(state="visible", timeout=30_000)
             page.wait_for_timeout(800)
+            stage = "checking gameplay canvas rendering"
             _require(page.locator("canvas").first.evaluate("c => c.width > 0 && c.height > 0 && c.getBoundingClientRect().width > 0"),
                      "real ACES gameplay canvas did not render")
+            stage = "sending gameplay keyboard input"
             page.keyboard.press("ArrowRight")
             page.keyboard.press("Space")
             page.wait_for_timeout(250)
+            stage = "checking gameplay input and save isolation"
             gameplay = page.evaluate("({ops:window.__acesCanvasOps,keys:window.__acesKeyEvents,save:document.querySelector('#aces-save-status')?.textContent})")
             _require(gameplay["ops"] > 0, "real ACES canvas did not draw gameplay frames")
             _require(gameplay["keys"] >= 2, "keyboard gameplay input was not delivered")
@@ -235,9 +251,14 @@ def run() -> None:
             context.close()
             browser.close()
             browser = None
-    except Exception:
-        # Keep CI logs safe even for an unexpected browser/driver exception.
-        raise RuntimeError("ACES isolated browser test failed; diagnostics intentionally suppressed") from None
+    except SmokeFailure as error:
+        # These assertion messages are fixed strings defined in this test.
+        raise RuntimeError(str(error)) from None
+    except Exception as error:
+        # Keep CI logs safe: report only a fixed stage and exception type.
+        raise RuntimeError(
+            f"ACES isolated browser test failed during {stage} ({type(error).__name__}); details suppressed"
+        ) from None
     finally:
         if browser is not None:
             try:
