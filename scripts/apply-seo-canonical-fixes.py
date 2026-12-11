@@ -65,3 +65,5 @@ for game in (b'aces', b'idlegamedev', b'battlecore', b'stockmarket',
     )
 
 print('Applied fail-closed canonical and social URL corrections')
+# Battle Core social artwork.
+replace_once(battlecore, b'<meta property=' + Q + b'og:site_name' + Q + b' content=' + Q + b'GamingNest' + Q + b'>', b'<meta property=' + Q + b'og:image' + Q + b' content=' + Q + b'https://gamingnest.nl/battlecore.webp' + Q + b'>' + bytes([10]) + b'    <meta property=' + Q + b'og:site_name' + Q + b' content=' + Q + b'GamingNest' + Q + b'>')
