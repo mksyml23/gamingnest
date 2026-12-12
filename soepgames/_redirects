@@ -9,3 +9,4 @@
 
 # Keep the historical sitemap endpoint alive as a permanent redirect to the sole sitemap.
 /games/sitemap.xml /sitemap.xml 301!
+Preserve the former Space Jumper URL.\n/games/angryflap.html /space-jumper 301\n
