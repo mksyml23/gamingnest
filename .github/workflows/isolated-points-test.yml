@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - test/isolated-points-ci-20261214
+      - test/like-reward-ci-20261214
     paths:
       - .github/workflows/isolated-points-test.yml
 permissions:
@@ -20,5 +21,5 @@ jobs:
           node-version: 20
       - name: Build recovered preview locally
         run: python3 -c "import tomllib,subprocess; subprocess.run(tomllib.load(open('netlify.toml','rb'))['build']['command'],shell=True,check=True)"
-      - name: Run isolated points policy tests
-        run: node --test tests/aces-points-safety.test.mjs tests/justclick-points-policy.test.mjs
+      - name: Run isolated points and like transaction tests
+        run: node --test tests/aces-points-safety.test.mjs tests/justclick-points-policy.test.mjs functions/like-reward-guard.test.js
