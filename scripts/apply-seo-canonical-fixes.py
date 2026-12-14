@@ -67,4 +67,21 @@ for game in (b'aces', b'idlegamedev', b'battlecore', b'stockmarket',
 print('Applied fail-closed canonical and social URL corrections')
 # Battle Core social artwork.
 replace_once(battlecore, b'<meta property=' + Q + b'og:site_name' + Q + b' content=' + Q + b'GamingNest' + Q + b'>', b'<meta property=' + Q + b'og:image' + Q + b' content=' + Q + b'https://gamingnest.nl/battlecore.webp' + Q + b'>' + bytes([10]) + b'    <meta property=' + Q + b'og:site_name' + Q + b' content=' + Q + b'GamingNest' + Q + b'>')
-Align remaining game-card links with each page's canonical URL.\nhomepage = ROOT / 'index.html'\nfor old_url, canonical_url in (\n    (b'/games/tag', b'/tag.html'),\n    (b'/games/neon-breach', b'/neon-breach'),\n    (b'/games/parcour', b'/neon-parkour'),\n    (b'/games/spacejumper', b'/space-jumper'),\n    (b'/games/justclick', b'/just-click'),\n    (b'/games/pixelstack', b'/pixelstack-fever'),\n    (b'/games/tictac', b'/games/tictac/'),\n    (b'/games/soulreaper', b'/games/soulreaper/'),\n    (b'/games/scp-foundation', b'/scp-containment-breach'),\n):\n    replace_once(\n        homepage,\n        b"url: '" + old_url + b"'",\n        b"url: '" + canonical_url + b"'",\n    )
+# Align remaining game-card links with each page's canonical URL.
+homepage = ROOT / 'index.html'
+for old_url, canonical_url in (
+    (b'/games/tag', b'/tag.html'),
+    (b'/games/neon-breach', b'/neon-breach'),
+    (b'/games/parcour', b'/neon-parkour'),
+    (b'/games/spacejumper', b'/space-jumper'),
+    (b'/games/justclick', b'/just-click'),
+    (b'/games/pixelstack', b'/pixelstack-fever'),
+    (b'/games/tictac', b'/games/tictac/'),
+    (b'/games/soulreaper', b'/games/soulreaper/'),
+    (b'/games/scp-foundation', b'/scp-containment-breach'),
+):
+    replace_once(
+        homepage,
+        b"url: '" + old_url + b"'",
+        b"url: '" + canonical_url + b"'",
+    )
