@@ -1,0 +1,24 @@
+name: Isolated points recovery test
+on:
+  push:
+    branches:
+      - test/isolated-points-ci-20261214
+    paths:
+      - .github/workflows/isolated-points-test.yml
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build recovered preview locally
+        run: python3 -c "import tomllib,subprocess; subprocess.run(tomllib.load(open('netlify.toml','rb'))['build']['command'],shell=True,check=True)"
+      - name: Run isolated points policy tests
+        run: node --test tests/aces-points-safety.test.mjs tests/justclick-points-policy.test.mjs
