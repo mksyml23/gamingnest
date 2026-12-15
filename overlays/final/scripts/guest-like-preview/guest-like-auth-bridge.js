@@ -16,13 +16,15 @@ export function createGuestLikeAuthBridge({ subscribeAuth, recordGuestLike }) {
     pending.clear();
   });
 
+
   const handle = event => {
     const game = event?.detail?.game;
-    const liked = event?.detail?.liked !== false;
-    if (typeof game !== 'string') return;
+    const liked = event?.detail?.liked;
+    if (typeof game !== 'string' || typeof liked !== 'boolean') return;
     if (!resolved) pending.set(game, liked);
     else if (!signedIn) recordGuestLike(game, liked);
   };
+
 
   return {
     handle,
@@ -32,3 +34,4 @@ export function createGuestLikeAuthBridge({ subscribeAuth, recordGuestLike }) {
     }
   };
 }
+
