@@ -86,3 +86,17 @@ test('installer output wires the pure bridge and guest-only preview with no acco
   assert.match(index, /liked: false/);
   assert.match(index, /src="\/games\/guest-points-home\.js"/);
 });
+
+test('malformed like events never count as guest likes', () => {
+  const auth = fakeAuth();
+  const recorded = [];
+  const bridge = createGuestLikeAuthBridge({ subscribeAuth: auth.subscribeAuth, recordGuestLike: (game, liked) => recorded.push([game, liked]) });
+  bridge.handle({ detail: { game: 'tag' } });
+  bridge.handle({ detail: { game: 'tag', liked: 'false' } });
+  auth.resolve(null);
+  bridge.handle({ detail: { game: 'tag', liked: null } });
+  assert.deepEqual(recorded, []);
+  bridge.handle(event('tag', true));
+  bridge.handle(event('tag', false));
+  assert.deepEqual(recorded, [['tag', true], ['tag', false]]);
+});
