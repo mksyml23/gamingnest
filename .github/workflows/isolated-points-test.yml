@@ -22,4 +22,5 @@ jobs:
       - name: Build recovered preview locally
         run: python3 -c "import tomllib,subprocess; subprocess.run(tomllib.load(open('netlify.toml','rb'))['build']['command'],shell=True,check=True)"
       - name: Run isolated points and like transaction tests
-        run: node --test tests/aces-points-safety.test.mjs tests/justclick-points-policy.test.mjs functions/like-reward-guard.test.js
+        run: node --test tests/aces-points-safety.test.mjs tests/justclick-points-policy.test.mjs functions/like-reward-guard.test.js tests/guest-like-auth-race.test.mjs
+
