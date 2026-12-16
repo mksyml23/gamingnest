@@ -20,6 +20,12 @@ ROWS = [
     ("games/scp-foundation.html", "images/scp-game-banner.jpg", "scplogo.webp"),
     ("games/spendthemoney.html", "https://ui-avatars.com/api/?name=SG&background=00c2a8&color=fff&size=512", "SpendTheMoneyLogo.webp"),
 ]
+STRIKEZONE_META_FIXES = [
+    ("Play Strikezone on GamingNest! A free 2D multiplayer sci-fi fighting game. Choose your class, use unique abilities and destroy your opponent in the arena.", "Play Strikezone on GamingNest! Choose your class and challenge a friend in a free local 2D sci-fi fighting game."),
+    ("Arena Clash: Nexus - Free PvP Game on GamingNest", "Strikezone - Free Local Fighting Game | GamingNest"),
+    ("Choose your class and battle your friends in Arena Clash: Nexus. Play this epic 2D sci-fi brawler for free!", "Choose your class and battle a friend in Strikezone, a free local 2D sci-fi fighting game."),
+    ("https://gamingnest.nl/games/arena-clash.html", "https://gamingnest.nl/games/strikezone.html"),
+]
 
 changes = []
 for page, old, image in ROWS:
@@ -35,6 +41,12 @@ for page, old, image in ROWS:
     if old_count < 1 and new_count < 1:
         raise RuntimeError(f"Expected social image URL missing in {page}")
     updated = re.sub(r"<meta\b[^>]*>", lambda m: m.group(0).replace(old_url, new_url), content, flags=re.IGNORECASE)
+    if page == "games/strikezone.html":
+        for previous, replacement in STRIKEZONE_META_FIXES:
+            tags = re.findall(r"<meta\b[^>]*>", updated, flags=re.IGNORECASE)
+            if not any(previous in tag or replacement in tag for tag in tags):
+                raise RuntimeError(f"Expected Strikezone metadata missing: {previous}")
+            updated = re.sub(r"<meta\b[^>]*>", lambda m: m.group(0).replace(previous, replacement), updated, flags=re.IGNORECASE)
     changes.append((path, updated))
 
 for path, content in changes:
