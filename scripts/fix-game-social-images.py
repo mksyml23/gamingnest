@@ -5,6 +5,7 @@ import re
 
 ROOT = Path(__file__).resolve().parent.parent / "soepgames"
 BASE = "https://gamingnest.nl/"
+REMOTE = {"NEONBREACHLOGO.webp", "parcourlogo.webp", "idledevgamelogo.webp", "stockmarketlogo.webp", "tetrislogo.webp", "timbertycoonlogo.jpg", "scplogo.webp", "SpendTheMoneyLogo.webp"}
 ROWS = [
     ("games/neon-breach.html", "images/neon-breach-banner.jpg", "NEONBREACHLOGO.webp"),
     ("games/parcour.html", "images/neon-parkour-banner.jpg", "parcourlogo.webp"),
@@ -23,7 +24,7 @@ ROWS = [
 changes = []
 for page, old, image in ROWS:
     path = ROOT / page
-    if not (ROOT / image).is_file():
+    if image not in REMOTE and not (ROOT / image).is_file():
         raise RuntimeError(f"Missing replacement image: {image}")
     content = path.read_text(encoding="utf-8")
     old_url = old if old.startswith("https://") else BASE + old
