@@ -54,4 +54,34 @@ replace_once(
     b'<meta property=' + Q + b'og:url' + Q + b' content=' + Q + b'https://gamingnest.nl/just-click' + Q + b' />',
 )
 
+# Link to canonical URLs after the release build restores the homepage.
+homepage = ROOT / 'index.html'
+for game in (b'aces', b'idlegamedev', b'battlecore', b'stockmarket',
+             b'strikezone', b'timbertycoon', b'paddleboss', b'spendthemoney'):
+    replace_once(
+        homepage,
+        b"url: '/games/" + game + b"'",
+        b"url: '/games/" + game + b".html'",
+    )
+
 print('Applied fail-closed canonical and social URL corrections')
+# Battle Core social artwork.
+replace_once(battlecore, b'<meta property=' + Q + b'og:site_name' + Q + b' content=' + Q + b'GamingNest' + Q + b'>', b'<meta property=' + Q + b'og:image' + Q + b' content=' + Q + b'https://gamingnest.nl/battlecore.webp' + Q + b'>' + bytes([10]) + b'    <meta property=' + Q + b'og:site_name' + Q + b' content=' + Q + b'GamingNest' + Q + b'>')
+# Align remaining game-card links with each page's canonical URL.
+homepage = ROOT / 'index.html'
+for old_url, canonical_url in (
+    (b'/games/tag', b'/tag.html'),
+    (b'/games/neon-breach', b'/neon-breach'),
+    (b'/games/parcour', b'/neon-parkour'),
+    (b'/games/spacejumper', b'/space-jumper'),
+    (b'/games/justclick', b'/just-click'),
+    (b'/games/pixelstack', b'/pixelstack-fever'),
+    (b'/games/tictac', b'/games/tictac/'),
+    (b'/games/soulreaper', b'/games/soulreaper/'),
+    (b'/games/scp-foundation', b'/scp-containment-breach'),
+):
+    replace_once(
+        homepage,
+        b"url: '" + old_url + b"'",
+        b"url: '" + canonical_url + b"'",
+    )
