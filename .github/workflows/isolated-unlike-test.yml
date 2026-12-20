@@ -1,0 +1,25 @@
+name: Isolated like unlike check
+on:
+  push:
+    branches:
+      - test/like-unlike-isolated-20261220
+    paths:
+      - .github/workflows/isolated-unlike-test.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build recovered preview only
+        run: python3 -c "import tomllib,subprocess; subprocess.run(tomllib.load(open('netlify.toml','rb'))['build']['command'],shell=True,check=True)"
+      - name: Test like and unlike
+        run: node --test verification/like-unlike-isolated.test.mjs
