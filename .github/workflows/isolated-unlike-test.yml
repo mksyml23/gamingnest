@@ -5,6 +5,8 @@ on:
       - test/like-unlike-isolated-20261220
     paths:
       - .github/workflows/isolated-unlike-test.yml
+      - recovery/apply-points-followup.py
+      - recovery/game-points-updates.patch
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,3 +25,4 @@ jobs:
         run: python3 -c "import tomllib,subprocess; subprocess.run(tomllib.load(open('netlify.toml','rb'))['build']['command'],shell=True,check=True)"
       - name: Test first opens, game events and like changes in isolation
         run: node --test verification/like-unlike-isolated.test.mjs verification/points-account-e2e.test.mjs tests/game-points-dynamic-verification.test.mjs tests/game-event-wiring.test.mjs
+
