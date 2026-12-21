@@ -1,4 +1,4 @@
-name: Isolated like unlike check
+name: Isolated game points verification
 on:
   push:
     branches:
@@ -21,5 +21,5 @@ jobs:
           node-version: 20
       - name: Build recovered preview only
         run: python3 -c "import tomllib,subprocess; subprocess.run(tomllib.load(open('netlify.toml','rb'))['build']['command'],shell=True,check=True)"
-      - name: Test like and unlike
-        run: node --test verification/like-unlike-isolated.test.mjs
+      - name: Test first opens, game events and like changes in isolation
+        run: node --test verification/like-unlike-isolated.test.mjs verification/points-account-e2e.test.mjs tests/game-points-dynamic-verification.test.mjs tests/game-event-wiring.test.mjs
