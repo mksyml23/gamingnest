@@ -28,3 +28,14 @@ elif text.count(old) == 1 and text.count(new) == 0:
 else:
     raise SystemExit("Unexpected Paddle Boss level-transition source")
 print("Paddle Boss level-event wiring verified.")
+# Keep the generated static test aligned with both completion paths.
+wiring = ROOT / "tests/game-event-wiring.test.mjs"
+test_text = wiring.read_text(encoding="utf-8")
+old_guard = "assert.doesNotMatch(advance, /recordCompletedLevel/);"
+new_guard = r"assert.match(advance, /if \(!BOSS_LEVELS\.has\(GameState\.level\)\) window\.GamingNestPoints\?\.recordCompletedLevel\('paddleboss', GameState\.level\);[\s\S]*?GameState\.level\+\+/);"
+old_count = r"assert.equal((html.match(/recordCompletedLevel\('paddleboss', GameState\.level\)/g) || []).length, 1);"
+new_count = r"assert.equal((html.match(/recordCompletedLevel\('paddleboss', GameState\.level\)/g) || []).length, 2);"
+if test_text.count(old_guard) != 1 or test_text.count(old_count) != 1:
+    raise SystemExit("Unexpected Paddle Boss wiring test source")
+wiring.write_text(test_text.replace(old_guard, new_guard).replace(old_count, new_count), encoding="utf-8")
+print("Paddle Boss wiring test reconciled with both guarded paths.")
