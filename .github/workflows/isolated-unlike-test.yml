@@ -29,3 +29,5 @@ jobs:
         run: python3 -c "import tomllib,subprocess; subprocess.run(tomllib.load(open('netlify.toml','rb'))['build']['command'],shell=True,check=True)"
       - name: Test first opens, game events and like changes in isolation
         run: node --test verification/like-unlike-isolated.test.mjs verification/points-account-e2e.test.mjs tests/game-points-dynamic-verification.test.mjs tests/game-event-wiring.test.mjs
+      - name: Test recovered backend safety with isolated fakes
+        run: node --test functions/staging-backend-e2e.test.js functions/like-reward-guard.test.js tests/aces-points-safety.test.mjs tests/justclick-points-policy.test.mjs tests/guest-like-auth-race.test.mjs tests/guest-like-home.test.mjs
