@@ -119,3 +119,12 @@ new = old.replace("\"NEON\"", "\"NEON \"").replace("\"EXPANSION\"", "\" EXPANSIO
 if s.count(old) != 1:
     raise RuntimeError("Unexpected Neon title text")
 neon.write_text(s.replace(old, new, 1), encoding="utf-8")
+
+# Keep Battle Core navigation on the current hosting site.
+battlecore = root / "games/battlecore.html"
+s = battlecore.read_text(encoding="utf-8")
+old = "window.location.href = " + chr(39) + "index.html" + chr(39) + ";"
+new = "window.location.href = " + chr(39) + "/" + chr(39) + ";"
+if s.count(old) != 1:
+    raise RuntimeError("Unexpected Battle Core home navigation")
+battlecore.write_text(s.replace(old, new, 1), encoding="utf-8")
