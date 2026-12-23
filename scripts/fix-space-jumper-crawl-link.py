@@ -54,7 +54,6 @@ style = "text-2xl md:text-4xl font-black text-transparent bg-clip-text bg-gradie
 prepare("games/battlecore.html", [(f"<h1 class=\"{style}\">{name}</h1>", f"<h2 class=\"{style}\">{name}</h2>") for name in ("COMMAND DECK", "MERCENARIES")])
 prepare("games/scp-foundation.html", [("        h1 {", "        h1, .hero-selection-title {"), ("<h1>Choose Your Hero</h1>", "<h2 class=\"hero-selection-title\">Choose Your Hero</h2>")])
 
-# Promote the visible React-rendered Neon title, without changing styling.
 neon = root / "games/neon-breach.html"
 for index, (file, text) in enumerate(changes):
     if file == neon:
@@ -67,16 +66,33 @@ for index, (file, text) in enumerate(changes):
 else:
     raise RuntimeError("Neon Breach was not prepared")
 
-# Keep the animated Tic Tac Chaos logo as the visual title and accessible name.
 assets = list((root / "games/tictac/assets").glob("index-*.js"))
-needle = "return V.jsx(\"div\",{className:\"flex justify-center items-center flex-wrap gap-x-3 sm:gap-x-5 gap-y-2 text-4xl sm:text-6xl font-black tracking-tighter uppercase mb-2 drop-shadow-sm px-2\",children:i.split(\" \" )"
-# Match the specific compiled component, regardless of whitespace in the split call.
 needle = "return V.jsx(\"div\",{className:\"flex justify-center items-center flex-wrap gap-x-3 sm:gap-x-5 gap-y-2 text-4xl sm:text-6xl font-black tracking-tighter uppercase mb-2 drop-shadow-sm px-2\",children:i.split(\" \")"
 matching = [(p, p.read_text(encoding="utf-8")) for p in assets if needle in p.read_text(encoding="utf-8")]
 if len(matching) != 1 or matching[0][1].count(needle) != 1:
     raise RuntimeError("Unexpected Tic Tac Chaos title bundle")
 file, text = matching[0]
-changes.append((file, text.replace(needle, needle.replace("V.jsx(\"div\",", "V.jsx(\"h1\",{\"aria-label\":i,", 1).replace("{\"aria-label\":i,{className", "{\"aria-label\":i,className", 1), 1)))
+replacement = needle.replace("V.jsx(\"div\",", "V.jsx(\"h1\",{\"aria-label\":i,", 1).replace("{\"aria-label\":i,{className", "{\"aria-label\":i,className", 1)
+changes.append((file, text.replace(needle, replacement, 1)))
+
+# Wrap the existing ACES navigation title in a heading without changing its button.
+file = root / "games/aces-assets/assets/game-bundle.mjs"
+text = file.read_text(encoding="utf-8")
+start_marker = "s.jsxs(\"button\",{id:\"nav-hub-btn\""
+end_marker = ",s.jsxs(\"button\",{id:\"nav-database-btn\""
+if text.count(start_marker) != 1 or text.count(end_marker) != 1:
+    raise RuntimeError("Unexpected ACES header bundle")
+start = text.index(start_marker)
+end = text.index(end_marker, start)
+button = text[start:end]
+if not button.endswith("]})") or "ACES // " not in button:
+    raise RuntimeError("Unexpected ACES navigation title")
+text = text[:start] + "s.jsx(\"h1\",{style:{margin:0,fontSize:\"inherit\",fontWeight:\"inherit\"},children:" + button + "})" + text[end:]
+for marker in ("s.jsx(\"h1\",{className:\"text-2xl md:text-4xl uppercase tracking-[0.35em]", "s.jsx(\"h1\",{className:\"text-2xl font-black text-[#00ff9d]\""):
+    if text.count(marker) != 1:
+        raise RuntimeError("Unexpected ACES section heading")
+    text = text.replace(marker, marker.replace("\"h1\"", "\"h2\"", 1), 1)
+changes.append((file, text))
 for file, text in changes:
     file.write_text(text, encoding="utf-8")
 print("Prepared loading and rendered H1 headings")
