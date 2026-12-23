@@ -96,3 +96,26 @@ changes.append((file, text))
 for file, text in changes:
     file.write_text(text, encoding="utf-8")
 print("Prepared loading and rendered H1 headings")
+# Render the animation symbols from CSS, leaving the real name as heading text.
+tic = root / "games/tictac/assets/index-CWS-HkVQ.js"
+s = tic.read_text(encoding="utf-8")
+old = "className:`block ${u?\"text-rose-500\":\"text-indigo-400\"}`,style:{backfaceVisibility:\"hidden\"},children:u?\"X\":\"O\""
+new = "className:`block ttc-flip-front ${u?\"text-rose-500\":\"text-indigo-400\"}`,\"data-symbol\":u?\"X\":\"O\",\"aria-hidden\":true,style:{backfaceVisibility:\"hidden\"}"
+if s.count(old) != 1:
+    raise RuntimeError("Unexpected Tic Tac animation")
+s = s.replace(old, new, 1)
+old = "children:u.split(\"\").map((c,d)=>{const f=l++;return V.jsx(YA,{char:c,index:f},f)})"
+new = "children:[u.split(\"\").map((c,d)=>{const f=l++;return V.jsx(YA,{char:c,index:f},f)}),o<i.split(\" \").length-1?\" \":\"\"]"
+if s.count(old) != 1:
+    raise RuntimeError("Unexpected Tic Tac word layout")
+tic.write_text(s.replace(old, new, 1), encoding="utf-8")
+css = root / "games/tictac/assets/index-CV14nfno.css"
+css.write_text(css.read_text(encoding="utf-8") + "\n.ttc-flip-front::before{content:attr(data-symbol)}\n", encoding="utf-8")
+neon = root / "games/neon-breach.html"
+s = neon.read_text(encoding="utf-8")
+old = "[\"NEON\", h(\\u0027span\\u0027, { className: \"text-neon-pink\" }, \"BREACH\"), h(\\u0027span\\u0027, { className: \"text-xs ml-2 text-neon-dim hidden md:inline\" }, \"EXPANSION\")]"
+old = old.replace("\\u0027", chr(39))
+new = old.replace("\"NEON\"", "\"NEON \"").replace("\"EXPANSION\"", "\" EXPANSION\"")
+if s.count(old) != 1:
+    raise RuntimeError("Unexpected Neon title text")
+neon.write_text(s.replace(old, new, 1), encoding="utf-8")
