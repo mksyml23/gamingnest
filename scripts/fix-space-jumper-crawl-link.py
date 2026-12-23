@@ -128,3 +128,21 @@ new = "window.location.href = " + chr(39) + "/" + chr(39) + ";"
 if s.count(old) != 1:
     raise RuntimeError("Unexpected Battle Core home navigation")
 battlecore.write_text(s.replace(old, new, 1), encoding="utf-8")
+# Add a visible, genuine homepage link outside the app mount point.
+# Keeping it outside React's root makes it available before and after hydration.
+import re
+nav_style = '<style>.gn-home-link{position:fixed;right:12px;top:12px;z-index:10000;padding:8px 12px;border:1px solid #64748b;border-radius:8px;background:#0f172a;color:#fff;font:600 13px/1.2 system-ui,sans-serif;text-decoration:none}.gn-home-link:hover,.gn-home-link:focus-visible{background:#1e293b;color:#fff;outline:2px solid #38bdf8;outline-offset:2px}</style>'
+nav_link = '<a class="gn-home-link" href="/" aria-label="Back to all games">← All games</a>'
+nav_files = ('games/strikezone.html','games/battlecore.html','tag.html','games/timbertycoon.html','games/aces.html','games/tictac/index.html','games/soulreaper/index.html','games/chrono-core/index.html')
+prepared = []
+for path in nav_files:
+    file = root / path
+    text = file.read_text(encoding='utf-8')
+    if 'class="gn-home-link"' in text or len(re.findall(r'<body(?:\s[^>]*)?>', text, re.I)) != 1 or len(re.findall(r'</head\s*>', text, re.I)) != 1:
+        raise RuntimeError(f'Unexpected navigation markup in {path}')
+    text = re.sub(r'</head\s*>', lambda m: nav_style + m.group(), text, count=1, flags=re.I)
+    text = re.sub(r'<body(?:\s[^>]*)?>', lambda m: m.group() + nav_link, text, count=1, flags=re.I)
+    prepared.append((file, text))
+for file, text in prepared:
+    file.write_text(text, encoding='utf-8')
+print('Added eight visible homepage links')
