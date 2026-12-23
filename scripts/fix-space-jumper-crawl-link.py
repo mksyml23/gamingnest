@@ -26,7 +26,6 @@ if source != original:
     homepage.write_text(source, encoding="utf-8")
 print("Verified canonical URLs in static game list")
 
-# Retain real, visible game names while the JavaScript applications load.
 changes = []
 def prepare(path, replacements):
     file = root / path
@@ -54,6 +53,30 @@ prepare("games/strikezone.html", [("<h1>Arena Clash: Nexus spelen op GamingNest<
 style = "text-2xl md:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-white tracking-tighter"
 prepare("games/battlecore.html", [(f"<h1 class=\"{style}\">{name}</h1>", f"<h2 class=\"{style}\">{name}</h2>") for name in ("COMMAND DECK", "MERCENARIES")])
 prepare("games/scp-foundation.html", [("        h1 {", "        h1, .hero-selection-title {"), ("<h1>Choose Your Hero</h1>", "<h2 class=\"hero-selection-title\">Choose Your Hero</h2>")])
+
+# Promote the visible React-rendered Neon title, without changing styling.
+neon = root / "games/neon-breach.html"
+for index, (file, text) in enumerate(changes):
+    if file == neon:
+        old = "h(\u0027div\u0027, { className: \"font-header font-black text-lg md:text-xl tracking-widest text-white drop-shadow-[0_0_8px_#00f3ff] select-none\" },"
+        new = old.replace("h(\u0027div\u0027,", "h(\u0027h1\u0027,", 1)
+        if text.count(old) != 1:
+            raise RuntimeError("Unexpected Neon Breach title")
+        changes[index] = (file, text.replace(old, new, 1))
+        break
+else:
+    raise RuntimeError("Neon Breach was not prepared")
+
+# Keep the animated Tic Tac Chaos logo as the visual title and accessible name.
+assets = list((root / "games/tictac/assets").glob("index-*.js"))
+needle = "return V.jsx(\"div\",{className:\"flex justify-center items-center flex-wrap gap-x-3 sm:gap-x-5 gap-y-2 text-4xl sm:text-6xl font-black tracking-tighter uppercase mb-2 drop-shadow-sm px-2\",children:i.split(\" \" )"
+# Match the specific compiled component, regardless of whitespace in the split call.
+needle = "return V.jsx(\"div\",{className:\"flex justify-center items-center flex-wrap gap-x-3 sm:gap-x-5 gap-y-2 text-4xl sm:text-6xl font-black tracking-tighter uppercase mb-2 drop-shadow-sm px-2\",children:i.split(\" \")"
+matching = [(p, p.read_text(encoding="utf-8")) for p in assets if needle in p.read_text(encoding="utf-8")]
+if len(matching) != 1 or matching[0][1].count(needle) != 1:
+    raise RuntimeError("Unexpected Tic Tac Chaos title bundle")
+file, text = matching[0]
+changes.append((file, text.replace(needle, needle.replace("V.jsx(\"div\",", "V.jsx(\"h1\",{\"aria-label\":i,", 1).replace("{\"aria-label\":i,{className", "{\"aria-label\":i,className", 1), 1)))
 for file, text in changes:
     file.write_text(text, encoding="utf-8")
-print("Prepared H1 loading titles and game menu hierarchy")
+print("Prepared loading and rendered H1 headings")
