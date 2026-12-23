@@ -21,8 +21,9 @@ links = (
 source = homepage.read_text(encoding="utf-8")
 original = source
 for title, old_path, new_path in links:
-    old = f"<li><a href=\"{old_path}\">Play {title}</a></li>"
-    new = f"<li><a href=\"{new_path}\">Play {title}</a></li>"
+    q = chr(34) if title == "Space Jumper" else chr(39)
+    old = f"<li><a href={q}{old_path}{q}>Play {title}</a></li>"
+    new = f"<li><a href={q}{new_path}{q}>Play {title}</a></li>"
     if source.count(old) == 1 and source.count(new) == 0:
         source = source.replace(old, new, 1)
     elif source.count(old) == 0 and source.count(new) == 1:
