@@ -185,3 +185,24 @@ for path in social_paths:
 for file, text in social_prepared:
     file.write_text(text, encoding='utf-8')
 print('Added five social cards')
+
+# Shorten descriptions while preserving accurate game details.
+short_descriptions = {
+    'games/battlecore.html': 'Play BATTLECORE, a tactical 2D tank shooter. Upgrade your systems, deploy mercenaries and defeat the titans for free.',
+    'games/spendthemoney.html': 'Play Spend The Money, a billionaire simulator with timed quests and luxury items. See how fast you can spend your fortune.',
+    'games/neon-breach.html': 'Play Neon Breach: Expansion. Hack the system, buy servers and unlock the Kernel skill tree in this cyberpunk idle game.',
+    'games/scp-foundation.html': 'Play SCP Foundation: Containment Breach. Explore Site-19, fight anomalies and try to escape in this text-based RPG.',
+}
+description_prepared = []
+pattern = r'(<meta\s+name="description"\s+content=")[^"]*(")'
+for path, description in short_descriptions.items():
+    file = root / path
+    text = file.read_text(encoding='utf-8')
+    matches = list(re.finditer(pattern, text, re.I))
+    if len(matches) != 1 or len(description) > 160:
+        raise RuntimeError(f'Unexpected description markup in {path}')
+    text = re.sub(pattern, lambda m: m.group(1) + description + m.group(2), text, count=1, flags=re.I)
+    description_prepared.append((file, text))
+for file, text in description_prepared:
+    file.write_text(text, encoding='utf-8')
+print('Shortened four descriptions')
