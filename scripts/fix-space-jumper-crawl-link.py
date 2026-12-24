@@ -255,3 +255,16 @@ if text.count(rule) != 1:
     raise RuntimeError('Unexpected Latin robots rule')
 robots.write_text(text.replace(rule + '\n', '', 1), encoding='utf-8')
 print('Completed remaining SEO fixes')
+
+# PaddleBoss SEO heading fix: keep the game visuals unchanged.
+paddle = root / "games/paddleboss.html"
+s = paddle.read_text(encoding="utf-8")
+for old, new in (("#endScreen h1", "#endScreen h2"),
+                 ("<h1>VICTORY!</h1>", "<h2>VICTORY!</h2>"),
+                 (".game-info h2", ".game-info h1"),
+                 ("<h2>About PaddleBoss</h2>", "<h1>About PaddleBoss</h1>")):
+    if s.count(old) != 1:
+        raise RuntimeError(f"Unexpected PaddleBoss markup: {old}")
+    s = s.replace(old, new, 1)
+paddle.write_text(s, encoding="utf-8")
+print("Corrected PaddleBoss heading without changing game styling")
