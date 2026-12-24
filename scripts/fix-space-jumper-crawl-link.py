@@ -146,3 +146,42 @@ for path in nav_files:
 for file, text in prepared:
     file.write_text(text, encoding='utf-8')
 print('Added eight visible homepage links')
+
+# Add missing social cards from the already verified Open Graph metadata.
+from html.parser import HTMLParser
+from html import escape
+
+class SocialMeta(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.values = {}
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() == 'meta':
+            data = dict(attrs)
+            key = data.get('property', '').lower()
+            if key.startswith('og:') and data.get('content'):
+                self.values[key] = data['content']
+
+social_paths = ('games/spendthemoney.html', 'games/timbertycoon.html',
+                'games/tictac/index.html', 'games/soulreaper/index.html',
+                'games/chrono-core/index.html')
+social_prepared = []
+for path in social_paths:
+    file = root / path
+    text = file.read_text(encoding='utf-8')
+    meta = SocialMeta()
+    meta.feed(text)
+    keys = ('og:title', 'og:description', 'og:image')
+    if 'twitter:card' in text.lower() or any(not meta.values.get(k) for k in keys):
+        raise RuntimeError(f'Unexpected social metadata in {path}')
+    if len(re.findall(r'</head\s*>', text, re.I)) != 1:
+        raise RuntimeError(f'Unexpected head markup in {path}')
+    tags = '\n<meta name="twitter:card" content="summary_large_image">\n'
+    for key in keys:
+        name = key.replace('og:', 'twitter:')
+        tags += f'<meta name="{name}" content="{escape(meta.values[key], quote=True)}">\n'
+    text = re.sub(r'</head\s*>', lambda m: tags + m.group(), text, count=1, flags=re.I)
+    social_prepared.append((file, text))
+for file, text in social_prepared:
+    file.write_text(text, encoding='utf-8')
+print('Added five social cards')
