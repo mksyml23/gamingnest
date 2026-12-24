@@ -280,3 +280,20 @@ if paddle_text.count(paddle_script) == 0 and paddle_text.count("</body>") == 1:
 elif paddle_text.count(paddle_script) != 1:
     raise RuntimeError("Unexpected Paddle Boss body markup")
 print("Verified Paddle Boss enhancement")
+
+# Align Space Jumper gameplay title and public-facing copy.
+space = root / "games/spacejumper.html"
+text = space.read_text(encoding="utf-8")
+space_replacements = [
+    ("it.jsx(\"h1\",{className:\"text-6xl md:text-8xl font-black text-white mb-2 tracking-tight uppercase italic\",children:\"Starfighter Run\"})", "it.jsx(\"h2\",{className:\"text-6xl md:text-8xl font-black text-white mb-2 tracking-tight uppercase italic\",children:\"Space Jumper\"})"),
+    ("<h1>Space Jumper op GamingNest</h1>", "<h1>Space Jumper</h1>"),
+    ("Welkom bij <strong>Space Jumper</strong>, de ultieme sci-fi arcade game exclusief op <a href=\"https://gamingnest.nl\" style=\"color: #6366f1;\">GamingNest.nl</a>. Bestuur je ruimteschip, ontwijk de dodelijke lasers, verzamel blauwe schilden en groene krimp-orbs om te overleven.", "Play <strong>Space Jumper</strong> on <a href=\"https://gamingnest.nl\" style=\"color: #6366f1;\">GamingNest</a>. Pilot your ship, dodge lasers and collect shield and shrink power-ups to survive."),
+    ("Hoe speel je Space Jumper?", "How to play Space Jumper"),
+    ("Gebruik de <strong>Spatiebalk</strong> (of tik op je scherm) om je motoren te starten en omhoog te vliegen. Zorg dat je niet tegen de asteroïden botst en vermijd het laserkanon van de \"Imperial Dreadnought\" boss. Haal de hoogste highscore in lichtjaren (LY)!", "Use the <strong>spacebar</strong> or tap the screen to fire your engines and fly upward. Avoid asteroids and the Imperial Dreadnought boss laser, and aim for a high score in light-years (LY)."),
+]
+for old, new in space_replacements:
+    if text.count(old) != 1:
+        raise RuntimeError("Unexpected Space Jumper content; refusing unsafe replacement")
+    text = text.replace(old, new, 1)
+space.write_text(text, encoding="utf-8")
+print("Verified Space Jumper title and English content")
