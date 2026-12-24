@@ -65,8 +65,17 @@
   initBricks(GameState.brickRows, GameState.brickCols);
   resetBall();
   drawHUD();
+  let bossTransition = false;
+  const originalDefeat = defeatBoss;
+  defeatBoss = function() {
+    const finalBoss = GameState.boss && GameState.boss.isLevel10;
+    bossTransition = true;
+    originalDefeat();
+    if (!finalBoss) setTimeout(() => { bossTransition = false; }, 2100);
+  };
   const originalCheck = checkBricks;
   checkBricks = function() {
+    if (bossTransition) return;
     const active = [];
     for (const col of GameState.bricks) for (const brick of col) if (brick && brick.status === 1) active.push(brick);
     originalCheck();
