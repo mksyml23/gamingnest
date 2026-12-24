@@ -268,3 +268,15 @@ for old, new in (("#endScreen h1", "#endScreen h2"),
     s = s.replace(old, new, 1)
 paddle.write_text(s, encoding="utf-8")
 print("Corrected PaddleBoss heading without changing game styling")
+
+# Load the Paddle Boss improvements after the original game code.
+paddle = root / "games/paddleboss.html"
+paddle_text = paddle.read_text(encoding="utf-8")
+paddle_script = '<script src="/games/paddleboss-enhance.js"></script>'
+if paddle_text.count(paddle_script) == 0 and paddle_text.count("</body>") == 1:
+    if not (root / "games/paddleboss-enhance.js").is_file():
+        raise RuntimeError("Missing Paddle Boss enhancement script")
+    paddle.write_text(paddle_text.replace("</body>", paddle_script + "\n</body>", 1), encoding="utf-8")
+elif paddle_text.count(paddle_script) != 1:
+    raise RuntimeError("Unexpected Paddle Boss body markup")
+print("Verified Paddle Boss enhancement")
