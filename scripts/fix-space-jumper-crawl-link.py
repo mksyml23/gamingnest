@@ -206,3 +206,52 @@ for path, description in short_descriptions.items():
 for file, text in description_prepared:
     file.write_text(text, encoding='utf-8')
 print('Shortened four descriptions')
+
+# Complete remaining verified SEO fixes in the assembled site.
+space = root / 'games/spacejumper.html'
+text = space.read_text(encoding='utf-8')
+replacements = [
+    ('<title>Space Jumper — Speel Gratis op GamingNest.nl</title>', '<title>Space Jumper | Free Online Arcade Game - GamingNest</title>'),
+    ('Speel Space Jumper gratis op GamingNest.nl! Ontwijk lasers, pak schilden en overleef zo lang mogelijk in deze spannende sci-fi arcade game.', 'Play Space Jumper free online. Dodge lasers, collect shields and survive as long as you can in this sci-fi arcade game.'),
+    ('Space Jumper — Gratis Arcade Game | GamingNest', 'Space Jumper | Free Online Arcade Game - GamingNest'),
+    ('Hoe ver kom jij? Ontwijk lasers en overleef in Space Jumper. Speel direct in je browser!', 'Dodge lasers and survive in Space Jumper. Play free in your browser.'),
+    ('Een spannende sci-fi arcade game waarin je lasers moet ontwijken en zover mogelijk moet komen.', 'A sci-fi arcade game where you dodge lasers and survive as long as you can.'),
+]
+for old, new in replacements:
+    if text.count(old) != 1:
+        raise RuntimeError('Unexpected Space Jumper metadata: ' + old[:50])
+    text = text.replace(old, new, 1)
+if 'twitter:card' in text.lower():
+    raise RuntimeError('Unexpected existing Space Jumper card')
+meta = SocialMeta()
+meta.feed(text)
+if not all(meta.values.get(k) for k in ('og:title', 'og:description', 'og:image')):
+    raise RuntimeError('Missing Space Jumper Open Graph values')
+tags = '<meta name="twitter:card" content="summary">\n'
+for key in ('og:title', 'og:description', 'og:image'):
+    tags += f'<meta name="{key.replace("og:", "twitter:")}" content="{escape(meta.values[key], quote=True)}">\n'
+if len(re.findall(r'</head\s*>', text, re.I)) != 1:
+    raise RuntimeError('Unexpected Space Jumper head')
+text = re.sub(r'</head\s*>', lambda m: tags + m.group(), text, count=1, flags=re.I)
+space.write_text(text, encoding='utf-8')
+
+# React replaces this loading heading with the game's own heading on startup.
+idle = root / 'games/idlegamedev.html'
+text = idle.read_text(encoding='utf-8')
+old = '<div id="root"></div>'
+new = '<div id="root"><h1>Idle Game Dev</h1><p>Loading game…</p></div>'
+if text.count(old) != 1:
+    raise RuntimeError('Unexpected Idle Game Dev root')
+idle.write_text(text.replace(old, new, 1), encoding='utf-8')
+
+# Permit crawling of the intentionally unlisted Latin page so noindex is seen.
+latin = root / 'games/latijn-leren-coniunctivus.html'
+if 'noindex' not in latin.read_text(encoding='utf-8').lower():
+    raise RuntimeError('Latin page lacks noindex')
+robots = root / 'robots.txt'
+text = robots.read_text(encoding='utf-8')
+rule = 'Disallow: /games/latijn-leren-coniunctivus.html'
+if text.count(rule) != 1:
+    raise RuntimeError('Unexpected Latin robots rule')
+robots.write_text(text.replace(rule + '\n', '', 1), encoding='utf-8')
+print('Completed remaining SEO fixes')
