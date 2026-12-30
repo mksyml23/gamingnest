@@ -512,7 +512,7 @@
                 });
 
                 if (players[0].score >= 60) { setWinner('Player 2'); setGameState('gameover'); soundManager.playWin(); }
-                if (players[1].score >= 60) { setWinner('Player 1'); setGameState('gameover'); soundManager.playWin(); }
+                else if (players[1].score >= 60) { setWinner('Player 1'); setGameState('gameover'); soundManager.playWin(); }
 
                 const p1 = players[0], p2 = players[1];
                 const midX = (p1.pos.x + p2.pos.x) / 2, midY = (p1.pos.y + p2.pos.y) / 2;
