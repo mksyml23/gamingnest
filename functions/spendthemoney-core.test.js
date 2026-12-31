@@ -116,3 +116,21 @@ test('quest starting balance is server-owned and cannot be chosen by the client'
   }
   assert.equal(db.read('users/alice/gamePoints/summary'), null);
 });
+
+
+test('extra target purchases remain counted when one is sold', async () => {
+  const {db, handlers} = harness();
+  const quest = await start(handlers);
+  const ref = 'users/alice/spendthemoneySessions/' + quest.sessionId;
+  const session = db.read(ref);
+  session.quest.targetItems = {banana: 1, water: 1};
+  session.quest.progressItems = {banana: 0, water: 0};
+  db.docs.set(ref, session);
+  await action(handlers, quest, {operationId: 'extra-buy-0001'});
+  await action(handlers, quest, {operationId: 'extra-buy-0002'});
+  const result = await action(handlers, quest, {operationId: 'extra-sell-001', action: 'sell'});
+  assert.equal(result.progressItems.banana, 1);
+  assert.equal(result.completed, false);
+  const final = await action(handlers, quest, {operationId: 'extra-water-01', productId: 'water'});
+  assert.equal(final.completed, true);
+});
