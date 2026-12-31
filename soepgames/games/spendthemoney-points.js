@@ -27,10 +27,16 @@ const api = Object.freeze({
     await authReady;
     return auth.currentUser;
   },
-  async startQuest(startingBalance) {
+  async startQuest(gameState) {
     await authReady;
     if (!auth.currentUser) throw new Error('Sign in to earn GamingNest points.');
-    const response = await startCallable({ startingBalance });
+    if (!gameState || !Number.isSafeInteger(gameState.expectedBalance) || gameState.expectedBalance < 0 || !gameState.expectedInventory || typeof gameState.expectedInventory !== 'object' || Array.isArray(gameState.expectedInventory)) {
+      throw new Error('Current game state cannot be verified.');
+    }
+    const response = await startCallable({
+      expectedBalance: gameState.expectedBalance,
+      expectedInventory: gameState.expectedInventory
+    });
     return response.data;
   },
   async recordAction({ sessionId, questId, operationId, action, productId }) {
