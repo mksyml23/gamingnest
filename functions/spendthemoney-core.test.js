@@ -33,7 +33,7 @@ function harness({ nowRef = { value: 1000 } } = {}) {
   const handlers = createSpendTheMoneyHandlers({ db, HttpsError, now: () => nowRef.value, randomInt: () => 0, createId: () => `test-id-${++id}`, serverTimestamp: () => 'server-time' });
   return { db, handlers, nowRef };
 }
-const start = handlers => handlers.startQuest({ uid: 'alice', startingBalance: 10000000000, targetItems: { mars: 999 }, reward: 999999 });
+const start = handlers => handlers.startQuest({ uid: 'alice', expectedBalance: 10000000000, expectedInventory: {}, startingBalance: 10000000000, targetItems: { mars: 999 }, reward: 999999 });
 const action = (handlers, quest, values = {}) => handlers.recordAction({ uid: 'alice', sessionId: quest.sessionId, questId: quest.questId, operationId: 'purchase-0001', action: 'buy', productId: 'banana', points: 999999, claimedPrice: 0, ...values });
 
 test('server creates canonical quest targets and ignores client reward claims', async () => {
