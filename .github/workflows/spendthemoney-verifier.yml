@@ -1,0 +1,29 @@
+name: Spend The Money verifier (isolated)
+on:
+  push:
+    branches:
+      - test/spendthemoney-server-verifier-20261230
+    paths:
+      - .github/workflows/spendthemoney-verifier.yml
+      - functions/index.js
+      - functions/spendthemoney-core.js
+      - functions/spendthemoney-core.test.js
+      - functions/package.json
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verifier-unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax-check the callable and verifier
+        run: node --check functions/index.js && node --check functions/spendthemoney-core.js && node --check functions/spendthemoney-core.test.js
+      - name: Run isolated in-memory quest contract tests
+        run: node --test functions/spendthemoney-core.test.js
