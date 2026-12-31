@@ -11,6 +11,7 @@ on:
       - functions/spendthemoney-guard.test.js
       - functions/spendthemoney-e2e.test.js
       - functions/spendthemoney-firestore-emulator.test.js
+      - functions/spendthemoney-auth-emulator.test.js
       - functions/firebase-emulator.json
       - functions/firestore.emulator.rules
       - functions/package.json
@@ -34,18 +35,18 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: "25"
       - name: Install isolated Functions dependencies
         run: npm install --prefix functions --no-package-lock --no-audit --no-fund
       - name: Syntax-check bridge and server verifier
         run: npm --prefix functions run check && node --check soepgames/games/spendthemoney-points-bridge.js && node --check functions/spendthemoney-guard.test.js && node --check functions/spendthemoney-e2e.test.js
       - name: Run isolated quest contract and synthetic E2E tests
         run: node --test functions/spendthemoney-core.test.js functions/spendthemoney-guard.test.js functions/spendthemoney-e2e.test.js
-      - name: Run Firestore Emulator-backed E2E test
+      - name: Run Firestore and Auth Emulator-backed E2E tests
         env:
           GCLOUD_PROJECT: demo-gamingnest-spendthemoney
         run: >-
-          npx --yes firebase-tools@15.39.0 emulators:exec --only firestore
+          npx --yes firebase-tools@15.39.0 emulators:exec --only auth,firestore
           --project demo-gamingnest-spendthemoney
           --config functions/firebase-emulator.json
-          'npm --prefix functions run test:firestore-emulator'
+          "npm --prefix functions run test:firebase-emulators"
