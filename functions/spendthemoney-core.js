@@ -12,7 +12,7 @@ const PRODUCTS = [
 const PRICE_BY_ID = Object.freeze(Object.fromEntries(PRODUCTS.map(p => [p.id, p.price])));
 const QUEST_POINTS = 3;
 const DAILY_LIMIT_DEFAULT = 100;
-const MAX_BALANCE = 1e15;
+const QUEST_STARTING_BALANCE = 10_000_000_000;
 
 function normalizeDisplayName(value) {
   if (typeof value !== 'string') return 'Player';
@@ -34,11 +34,6 @@ function createSpendTheMoneyHandlers({ db, HttpsError, serverTimestamp = () => n
   if (!db || !HttpsError || !randomInt || !createId) throw new TypeError('Missing trusted backend dependency');
   const fail = (code, message) => { throw new HttpsError(code, message); };
   const cleanUid = uid => typeof uid === 'string' && uid.length > 0 && uid.length <= 128 ? uid : fail('unauthenticated', 'Sign in is required.');
-  const balanceValue = value => {
-    const n = Number(value);
-    if (!Number.isFinite(n) || n < 1 || n > MAX_BALANCE) return fail('invalid-argument', 'Starting balance is outside the supported range.');
-    return Math.floor(n);
-  };
   const random = max => {
     const n = randomInt(max);
     if (!Number.isInteger(n) || n < 0 || n >= max) throw new Error('Trusted random source returned an invalid value');
@@ -65,9 +60,9 @@ function createSpendTheMoneyHandlers({ db, HttpsError, serverTimestamp = () => n
     }
     return fail('failed-precondition', 'Could not create a quest within the current balance.');
   }
-  async function startQuest({ uid, startingBalance }) {
+  async function startQuest({ uid }) {
     uid = cleanUid(uid);
-    const balance = balanceValue(startingBalance);
+    const balance = QUEST_STARTING_BALANCE;
     const sessionId = createId();
     const questId = createId();
     const quest = makeQuest(balance, questId);
