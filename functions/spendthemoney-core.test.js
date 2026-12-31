@@ -101,3 +101,18 @@ test('concurrent replay of the same operation changes balance only once', async 
   assert.equal(db.read(`users/alice/spendthemoneySessions/${quest.sessionId}`).balance, 9999999999);
   assert.equal(db.read('users/alice/gamePoints/summary'), null);
 });
+
+test('quest starting balance is server-owned and cannot be chosen by the client', async () => {
+  const { db, handlers } = harness();
+  for (const claimedBalance of [undefined, 0, 1, -1, 999999999999999, 'invalid']) {
+    const quest = await handlers.startQuest({ uid: 'alice', startingBalance: claimedBalance });
+    const sessionPath = `users/alice/spendthemoneySessions/${quest.sessionId}`;
+    assert.equal(db.read(sessionPath).balance, 10000000000);
+    assert.deepEqual(quest.targetItems, { banana: 2 });
+    const result = await action(handlers, quest);
+    assert.equal(result.balance, 9999999999);
+    assert.equal(result.pointsAwarded, false);
+    assert.equal(db.read(sessionPath).balance, 9999999999);
+  }
+  assert.equal(db.read('users/alice/gamePoints/summary'), null);
+});
