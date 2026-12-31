@@ -46,8 +46,7 @@ async function safely(label, callback) {
 exports.startSpendTheMoneyQuest = onCall(callableOptions, request => safely('startSpendTheMoneyQuest failed', async () => {
   requireVerifiedGameplay();
   const uid = requireUid(request);
-  const data = request.data && typeof request.data === 'object' ? request.data : {};
-  return handlers.startQuest({ uid, startingBalance: data.startingBalance });
+  return handlers.startQuest({ uid });
 }));
 
 exports.recordSpendTheMoneyAction = onCall(callableOptions, request => safely('recordSpendTheMoneyAction failed', async () => {
