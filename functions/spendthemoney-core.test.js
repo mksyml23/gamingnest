@@ -57,6 +57,8 @@ test('only server-recorded purchases complete a quest and award three points exa
   assert.equal(db.read(`users/alice/spendthemoneySessions/${quest.sessionId}`).balance, 9999999999);
   const second = await action(handlers, quest, { operationId: 'purchase-0002' });
   assert.equal(second.completed, true);
+  assert.equal(second.balance, 10000000001);
+  assert.equal(db.read(`users/alice/spendthemoneySessions/${quest.sessionId}`).balance, 10000000001);
   assert.equal(second.pointsAwarded, true);
   assert.equal(second.points, 3);
   assert.equal(db.read('users/alice/gamePoints/summary').totalPoints, 3);
