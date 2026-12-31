@@ -1,15 +1,16 @@
 {
-  "name": "gamingnest-spendthemoney-functions",
-  "private": true,
-  "description": "Authenticated server verification for Spend The Money quests.",
-  "main": "index.js",
-  "engines": { "node": "20" },
-  "scripts": {
-    "test": "node --test spendthemoney-core.test.js",
-    "check": "node --check index.js && node --check spendthemoney-core.js && node --check spendthemoney-core.test.js"
-  },
-  "dependencies": {
-    "firebase-admin": "^13.5.0",
-    "firebase-functions": "^6.4.0"
-  }
+ "name": "gamingnest-spendthemoney-functions",
+ "private": true,
+ "description": "Authenticated server verification for Spend The Money quests.",
+ "main": "index.js",
+ "engines": { "node": "20" },
+ "scripts": {
+  "test": "node --test spendthemoney-core.test.js",
+  "test:firestore-emulator": "node --test --test-concurrency=1 spendthemoney-firestore-emulator.test.js",
+  "check": "node --check index.js && node --check spendthemoney-core.js && node --check spendthemoney-core.test.js && node --check spendthemoney-firestore-emulator.test.js"
+ },
+ "dependencies": {
+  "firebase-admin": "^13.5.0",
+  "firebase-functions": "^6.4.0"
+ }
 }
