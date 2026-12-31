@@ -60,15 +60,60 @@ function createSpendTheMoneyHandlers({ db, HttpsError, serverTimestamp = () => n
     }
     return fail('failed-precondition', 'Could not create a quest within the current balance.');
   }
-  async function startQuest({ uid }) {
+  async function startQuest({ uid, expectedBalance, expectedInventory }) {
     uid = cleanUid(uid);
-    const balance = QUEST_STARTING_BALANCE;
-    const sessionId = createId();
-    const questId = createId();
-    const quest = makeQuest(balance, questId);
-    const sessionRef = db.doc(`users/${uid}/spendthemoneySessions/${sessionId}`);
-    await db.runTransaction(async tx => tx.create(sessionRef, { uid, balance, inventory: {}, quest, createdAtMs: now() }));
-    return { sessionId, questId, targetItems: quest.targetItems, reward: quest.reward, durationSec: quest.durationSec, expiresAtMs: quest.expiresAtMs };
+    if (!Number.isSafeInteger(expectedBalance) || expectedBalance < 0 || !expectedInventory || typeof expectedInventory !== 'object' || Array.isArray(expectedInventory)) return fail('invalid-argument', 'Invalid game state snapshot.');
+    const claimedInventory = {};
+    for (const [productId, quantity] of Object.entries(expectedInventory)) {
+      if (!Object.prototype.hasOwnProperty.call(PRICE_BY_ID, productId) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 1000000) return fail('invalid-argument', 'Invalid inventory snapshot.');
+      claimedInventory[productId] = quantity;
+    }
+    const matchesInventory = serverInventory => {
+      const stored = serverInventory && typeof serverInventory === 'object' && !Array.isArray(serverInventory) ? serverInventory : {};
+      const keys = new Set([...Object.keys(stored), ...Object.keys(claimedInventory)]);
+      for (const key of keys) if (stored[key] !== claimedInventory[key]) return false;
+      return true;
+    };
+    const controlRef = db.doc('users/' + uid + '/spendthemoneyQuestControl/current');
+    const response = (sessionId, session) => ({
+      sessionId,
+      questId: session.quest.id,
+      targetItems: session.quest.targetItems,
+      progressItems: session.quest.progressItems,
+      reward: session.quest.reward,
+      durationSec: session.quest.durationSec,
+      expiresAtMs: session.quest.expiresAtMs,
+      balance: session.balance,
+      inventory: session.inventory || {}
+    });
+    return db.runTransaction(async tx => {
+      const controlSnap = await tx.get(controlRef);
+      if (controlSnap.exists) {
+        const sessionId = controlSnap.data().sessionId;
+        if (typeof sessionId !== 'string' || !/^[A-Za-z0-9_-]{8,100}$/.test(sessionId)) return fail('failed-precondition', 'Invalid stored quest pointer.');
+        const sessionRef = db.doc('users/' + uid + '/spendthemoneySessions/' + sessionId);
+        const sessionSnap = await tx.get(sessionRef);
+        if (sessionSnap.exists) {
+          const session = sessionSnap.data();
+          if (session.balance !== expectedBalance || !matchesInventory(session.inventory)) return fail('failed-precondition', 'Saved game state does not match the server quest state.');
+          const nowMs = now();
+          if (session.quest && session.quest.status === 'active' && nowMs <= session.quest.expiresAtMs) return response(sessionId, session);
+          const quest = makeQuest(session.balance, createId());
+          const updated = { ...session, quest, updatedAtMs: nowMs };
+          tx.set(sessionRef, updated);
+          return response(sessionId, updated);
+        }
+      }
+      if (expectedBalance !== QUEST_STARTING_BALANCE || Object.keys(claimedInventory).length !== 0) return fail('failed-precondition', 'A verified quest must start from the clean server-owned game state.');
+      const balance = QUEST_STARTING_BALANCE;
+      const sessionId = createId();
+      const quest = makeQuest(balance, createId());
+      const session = { uid, balance, inventory: {}, quest, createdAtMs: now() };
+      const sessionRef = db.doc('users/' + uid + '/spendthemoneySessions/' + sessionId);
+      tx.create(sessionRef, session);
+      tx.set(controlRef, { sessionId, updatedAtMs: now() });
+      return response(sessionId, session);
+    });
   }
   async function recordAction({ uid, sessionId, questId, operationId, action, productId, displayName }) {
     uid = cleanUid(uid);
