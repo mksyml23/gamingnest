@@ -31,3 +31,28 @@ test('public callables fail closed without invoking gameplay handlers', async ()
   }
   assert.equal(handlerCalls, 0);
 });
+
+test('quest button uses bridge and falls back without points', async () => {
+  const currentQuest = { active: false };
+  const DOM = { qBtn: {}, qDesc: { textContent: '' } };
+  let localStarts = 0;
+  let serverStarts = 0;
+  const originalStart = () => { localStarts++; currentQuest.active = true; };
+  DOM.qBtn.onclick = originalStart;
+  const window = {
+    startRandomQuest: originalStart,
+    buyProduct() {}, sellProduct() {}, addEventListener() {},
+    SpendTheMoneyPointsApi: {
+      waitForAuth: async () => ({ uid: 'synthetic-player' }),
+      startQuest: async () => { serverStarts++; throw new Error('disabled'); }
+    }
+  };
+  const bridge = fs.readFileSync(path.join(__dirname, '../soepgames/games/spendthemoney-points-bridge.js'), 'utf8');
+  vm.runInNewContext(bridge, { window, DOM, currentQuest, balance: 10000000000, console: { warn() {} }, Promise });
+  assert.equal(DOM.qBtn.onclick, window.startRandomQuest);
+  assert.notEqual(DOM.qBtn.onclick, originalStart);
+  await DOM.qBtn.onclick();
+  assert.equal(serverStarts, 1);
+  assert.equal(localStarts, 1);
+  assert.match(DOM.qDesc.textContent, /earns no GamingNest points/);
+});
