@@ -12,6 +12,7 @@ on:
       - functions/spendthemoney-e2e.test.js
       - functions/spendthemoney-firestore-emulator.test.js
       - functions/spendthemoney-auth-emulator.test.js
+      - functions/spendthemoney-functions-emulator.test.js
       - functions/firebase-emulator.json
       - functions/firestore.emulator.rules
       - functions/package.json
@@ -19,8 +20,10 @@ on:
       - soepgames/games/spendthemoney-points.js
       - soepgames/games/spendthemoney.html
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   verifier-unit-tests:
     runs-on: ubuntu-latest
@@ -31,7 +34,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 20
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -42,11 +45,11 @@ jobs:
         run: npm --prefix functions run check && node --check soepgames/games/spendthemoney-points-bridge.js && node --check functions/spendthemoney-guard.test.js && node --check functions/spendthemoney-e2e.test.js
       - name: Run isolated quest contract and synthetic E2E tests
         run: node --test functions/spendthemoney-core.test.js functions/spendthemoney-guard.test.js functions/spendthemoney-e2e.test.js
-      - name: Run Firestore and Auth Emulator-backed E2E tests
+      - name: Run Firestore, Auth, and Functions Emulator-backed E2E tests
         env:
           GCLOUD_PROJECT: demo-gamingnest-spendthemoney
         run: >-
-          npx --yes firebase-tools@15.39.0 emulators:exec --only auth,firestore
+          npx --yes firebase-tools@15.39.0 emulators:exec --only auth,firestore,functions
           --project demo-gamingnest-spendthemoney
           --config functions/firebase-emulator.json
           "npm --prefix functions run test:firebase-emulators"
