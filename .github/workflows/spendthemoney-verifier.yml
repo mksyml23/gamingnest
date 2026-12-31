@@ -9,6 +9,7 @@ on:
       - functions/spendthemoney-core.js
       - functions/spendthemoney-core.test.js
       - functions/spendthemoney-guard.test.js
+      - functions/spendthemoney-e2e.test.js
       - functions/package.json
       - soepgames/games/spendthemoney-points-bridge.js
       - soepgames/games/spendthemoney-points.js
@@ -27,7 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Syntax-check the callable and verifier
-        run: node --check soepgames/games/spendthemoney-points-bridge.js && node --check functions/index.js && node --check functions/spendthemoney-core.js && node --check functions/spendthemoney-core.test.js && node --check functions/spendthemoney-guard.test.js
-      - name: Run isolated in-memory quest contract tests
-        run: node --test functions/spendthemoney-core.test.js functions/spendthemoney-guard.test.js
+      - name: Syntax-check bridge and server verifier
+        run: node --check soepgames/games/spendthemoney-points-bridge.js && node --check functions/index.js && node --check functions/spendthemoney-core.js && node --check functions/spendthemoney-core.test.js && node --check functions/spendthemoney-guard.test.js && node --check functions/spendthemoney-e2e.test.js
+      - name: Run isolated quest contract and synthetic E2E tests
+        run: node --test functions/spendthemoney-core.test.js functions/spendthemoney-guard.test.js functions/spendthemoney-e2e.test.js
