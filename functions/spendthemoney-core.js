@@ -104,6 +104,7 @@ function createSpendTheMoneyHandlers({ db, HttpsError, serverTimestamp = () => n
       }
       const completed = Object.entries(quest.targetItems).every(([id, qty]) => (progress[id] || 0) >= qty);
       const updatedQuest = { ...quest, progressItems: progress, status: completed ? 'completed' : 'active', ...(completed ? { completedAtMs: nowMs } : {}) };
+      if (completed) balance += safeTotal(quest.reward);
       const updatedSession = { ...session, balance, inventory, quest: updatedQuest };
       let pointsAwarded = false;
       let totalPoints = null;
