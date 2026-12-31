@@ -12,6 +12,7 @@ on:
       - functions/spendthemoney-e2e.test.js
       - functions/spendthemoney-firestore-emulator.test.js
       - functions/firebase-emulator.json
+      - functions/firestore.emulator.rules
       - functions/package.json
       - soepgames/games/spendthemoney-points-bridge.js
       - soepgames/games/spendthemoney-points.js
