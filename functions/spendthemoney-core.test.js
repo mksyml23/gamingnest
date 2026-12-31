@@ -105,10 +105,10 @@ test('concurrent replay of the same operation changes balance only once', async 
 });
 
 test('quest starting balance is server-owned and cannot be chosen by the client', async () => {
-  const { db, handlers } = harness();
   for (const claimedBalance of [undefined, 0, 1, -1, 999999999999999, 'invalid']) {
-    const quest = await handlers.startQuest({ uid: 'alice', startingBalance: claimedBalance });
-    const sessionPath = `users/alice/spendthemoneySessions/${quest.sessionId}`;
+    const { db, handlers } = harness();
+    const quest = await handlers.startQuest({ uid: 'alice', expectedBalance: 10000000000, expectedInventory: {}, startingBalance: claimedBalance });
+    const sessionPath = 'users/alice/spendthemoneySessions/' + quest.sessionId;
     assert.equal(db.read(sessionPath).balance, 10000000000);
     assert.deepEqual(quest.targetItems, { banana: 2 });
     const result = await action(handlers, quest);
@@ -116,9 +116,36 @@ test('quest starting balance is server-owned and cannot be chosen by the client'
     assert.equal(result.pointsAwarded, false);
     assert.equal(db.read(sessionPath).balance, 9999999999);
   }
-  assert.equal(db.read('users/alice/gamePoints/summary'), null);
 });
 
+test('server keeps one session and starts the next quest from server-owned state', async () => {
+  const { db, handlers } = harness();
+  const first = await start(handlers);
+  const retry = await start(handlers);
+  assert.equal(retry.sessionId, first.sessionId);
+  assert.equal(retry.questId, first.questId);
+  await action(handlers, first);
+  const completed = await action(handlers, first, { operationId: 'purchase-0002' });
+  assert.equal(completed.completed, true);
+  const sessionPath = 'users/alice/spendthemoneySessions/' + first.sessionId;
+  const completedSession = db.read(sessionPath);
+  const next = await handlers.startQuest({ uid: 'alice', expectedBalance: completedSession.balance, expectedInventory: completedSession.inventory });
+  assert.equal(next.sessionId, first.sessionId);
+  assert.notEqual(next.questId, first.questId);
+  assert.equal(next.balance, completedSession.balance);
+  assert.deepEqual(next.inventory, completedSession.inventory);
+  assert.equal(db.read(sessionPath).quest.status, 'active');
+  assert.equal([...db.docs.keys()].filter(path => path.startsWith('users/alice/spendthemoneySessions/')).length, 1);
+});
+
+test('server rejects a mismatched local save without advancing the quest', async () => {
+  const { db, handlers } = harness();
+  const quest = await start(handlers);
+  await assert.rejects(handlers.startQuest({ uid: 'alice', expectedBalance: 9999999999, expectedInventory: {} }), e => e.code === 'failed-precondition');
+  const session = db.read('users/alice/spendthemoneySessions/' + quest.sessionId);
+  assert.equal(session.quest.id, quest.questId);
+  assert.equal(session.balance, 10000000000);
+});
 
 test('extra target purchases remain counted when one is sold', async () => {
   const {db, handlers} = harness();
