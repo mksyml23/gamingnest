@@ -56,3 +56,30 @@ test('quest button uses bridge and falls back without points', async () => {
   assert.equal(localStarts, 1);
   assert.match(DOM.qDesc.textContent, /earns no GamingNest points/);
 });
+
+
+test('bridge leaves existing game state local without creating a server session', async () => {
+  for (const [balance, historyData] of [[1, {}], [10000000000, {banana:{qty:1}}]]) {
+    const currentQuest = { active: false }, DOM = { qBtn: {}, qDesc: {textContent: ''} };
+    let starts = 0, serverStarts = 0;
+    const window = { startRandomQuest() { starts++; currentQuest.active = true; }, buyProduct() {}, sellProduct() {}, addEventListener() {}, SpendTheMoneyPointsApi: { waitForAuth: async () => ({uid:'synthetic'}), startQuest: async () => { serverStarts++; } } };
+    const bridge = fs.readFileSync(path.join(__dirname, '../soepgames/games/spendthemoney-points-bridge.js'), 'utf8');
+    vm.runInNewContext(bridge, { window, DOM, currentQuest, balance, historyData, console: {warn() {}}, Promise });
+    await DOM.qBtn.onclick();
+    assert.equal(starts, 1); assert.equal(serverStarts, 0);
+    assert.match(DOM.qDesc.textContent, /earns no GamingNest points/);
+  }
+});
+
+test('bridge prevents concurrent starts and invalidates a pending start on reset', async () => {
+  const currentQuest = {active:false}, DOM = {qBtn:{},qDesc:{textContent:''}};
+  let release, starts = 0, remote = 0;
+  const pending = new Promise(resolve => { release = resolve; });
+  const reset = {onclick() { currentQuest.active = false; }};
+  const window = {startRandomQuest() {starts++;currentQuest.active=true;},buyProduct(){},sellProduct(){},addEventListener(){},SpendTheMoneyPointsApi:{waitForAuth:async()=>({uid:'synthetic'}),startQuest:async()=>{remote++;await pending;return {};}}};
+  const bridge = fs.readFileSync(path.join(__dirname, '../soepgames/games/spendthemoney-points-bridge.js'), 'utf8');
+  vm.runInNewContext(bridge,{window,DOM,currentQuest,balance:10000000000,historyData:{},document:{getElementById:()=>reset},console:{warn(){}},Promise});
+  const first=DOM.qBtn.onclick(); await new Promise(resolve=>setImmediate(resolve));
+  const second=DOM.qBtn.onclick(); reset.onclick(); release(); await Promise.all([first,second]);
+  assert.equal(remote,1);assert.equal(starts,0);assert.equal(currentQuest.active,false);
+});
