@@ -22,6 +22,11 @@ const handlers = createSpendTheMoneyHandlers({
   createId: () => crypto.randomUUID()
 });
 
+// Safety gate: no points until server-owned starting state and integration are verified.
+function requireVerifiedGameplay() {
+  throw new HttpsError('failed-precondition', 'Spend The Money point verification is not available yet.');
+}
+
 function requireUid(request) {
   const uid = request.auth && request.auth.uid;
   if (!uid || typeof uid !== 'string' || uid.length > 128 || uid.includes('/')) {
@@ -39,12 +44,14 @@ async function safely(label, callback) {
 }
 
 exports.startSpendTheMoneyQuest = onCall(callableOptions, request => safely('startSpendTheMoneyQuest failed', async () => {
+  requireVerifiedGameplay();
   const uid = requireUid(request);
   const data = request.data && typeof request.data === 'object' ? request.data : {};
   return handlers.startQuest({ uid, startingBalance: data.startingBalance });
 }));
 
 exports.recordSpendTheMoneyAction = onCall(callableOptions, request => safely('recordSpendTheMoneyAction failed', async () => {
+  requireVerifiedGameplay();
   const uid = requireUid(request);
   const data = request.data && typeof request.data === 'object' ? request.data : {};
   return handlers.recordAction({
