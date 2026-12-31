@@ -94,7 +94,7 @@ function createSpendTheMoneyHandlers({ db, HttpsError, serverTimestamp = () => n
         if (balance < price) return fail('failed-precondition', 'Not enough game balance.');
         balance -= price;
         inventory[productId] = (inventory[productId] || 0) + 1;
-        if (Object.prototype.hasOwnProperty.call(quest.targetItems, productId)) progress[productId] = Math.min(quest.targetItems[productId], (progress[productId] || 0) + 1);
+        if (Object.prototype.hasOwnProperty.call(quest.targetItems, productId)) progress[productId] = (progress[productId] || 0) + 1;
       } else {
         if ((inventory[productId] || 0) < 1) return fail('failed-precondition', 'No server-recorded item to sell.');
         balance += price;
