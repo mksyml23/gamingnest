@@ -94,6 +94,9 @@
       return localResult;
     };
 
+    // The game bound the old function before this bridge was installed.
+    if (typeof DOM !== 'undefined' && DOM.qBtn) DOM.qBtn.onclick = window.startRandomQuest;
+
     window.buyProduct = function (product) {
       const validPurchase = product && balance >= product.price;
       const result = originalBuy.apply(this, arguments);
