@@ -58,17 +58,40 @@ test('quest button uses bridge and falls back without points', async () => {
 });
 
 
-test('bridge leaves existing game state local without creating a server session', async () => {
+test('bridge submits existing state for server comparison and leaves the local save unchanged', async () => {
   for (const [balance, historyData] of [[1, {}], [10000000000, {banana:{qty:1}}]]) {
     const currentQuest = { active: false }, DOM = { qBtn: {}, qDesc: {textContent: ''} };
     let starts = 0, serverStarts = 0;
-    const window = { startRandomQuest() { starts++; currentQuest.active = true; }, buyProduct() {}, sellProduct() {}, addEventListener() {}, SpendTheMoneyPointsApi: { waitForAuth: async () => ({uid:'synthetic'}), startQuest: async () => { serverStarts++; } } };
+    const snapshots = [], localHistory = JSON.stringify(historyData);
+    const window = { startRandomQuest() { starts++; currentQuest.active = true; }, buyProduct() {}, sellProduct() {}, addEventListener() {}, SpendTheMoneyPointsApi: { waitForAuth: async () => ({uid:'synthetic'}), startQuest: async snapshot => { serverStarts++; snapshots.push(snapshot); throw new Error('state mismatch'); } } };
     const bridge = fs.readFileSync(path.join(__dirname, '../soepgames/games/spendthemoney-points-bridge.js'), 'utf8');
     vm.runInNewContext(bridge, { window, DOM, currentQuest, balance, historyData, console: {warn() {}}, Promise });
     await DOM.qBtn.onclick();
-    assert.equal(starts, 1); assert.equal(serverStarts, 0);
+    assert.equal(starts, 1); assert.equal(serverStarts, 1);
+    assert.equal(snapshots[0].expectedBalance, balance);
+    assert.equal(JSON.stringify(snapshots[0].expectedInventory), JSON.stringify(balance === 1 ? {} : {banana:1}));
+    assert.equal(JSON.stringify(historyData), localHistory);
     assert.match(DOM.qDesc.textContent, /earns no GamingNest points/);
   }
+});
+
+test('bridge resumes server quest progress without replacing the local save', async () => {
+  const currentQuest = { active: false }, DOM = { qBtn: {style:{}}, qDesc: {textContent:''}, qTimer: {style:{}} };
+  let starts = 0, requestedState;
+  const balance = 10000000001, historyData = {banana:{qty:1}};
+  const localHistory = JSON.stringify(historyData);
+  const serverQuest = {sessionId:'session-12345678',questId:'quest-12345678',targetItems:{banana:2},progressItems:{banana:1},reward:3,durationSec:60,expiresAtMs:Date.now()+60000,balance,inventory:{banana:1}};
+  const window = { startRandomQuest() { starts++; currentQuest.active = true; }, buyProduct() {}, sellProduct() {}, addEventListener() {}, SpendTheMoneyPointsApi: { waitForAuth: async () => ({uid:'synthetic'}), startQuest: async snapshot => { requestedState = snapshot; return serverQuest; } } };
+  const bridge = fs.readFileSync(path.join(__dirname, '../soepgames/games/spendthemoney-points-bridge.js'), 'utf8');
+  vm.runInNewContext(bridge, { window, DOM, currentQuest, balance, historyData, renderQuestList() {}, questTick() {}, setInterval: () => 77, clearInterval() {}, console: {warn() {}}, Promise });
+  await DOM.qBtn.onclick();
+  assert.equal(starts, 1);
+  assert.equal(JSON.stringify(requestedState), JSON.stringify({expectedBalance:balance,expectedInventory:{banana:1}}));
+  assert.deepEqual(currentQuest.targetItems, {banana:2});
+  assert.deepEqual(currentQuest.progressItems, {banana:1});
+  assert.equal(currentQuest.serverSessionId, serverQuest.sessionId);
+  assert.equal(currentQuest.reward, 3);
+  assert.equal(JSON.stringify(historyData), localHistory);
 });
 
 test('bridge prevents concurrent starts and invalidates a pending start on reset', async () => {
