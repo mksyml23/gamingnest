@@ -9,7 +9,7 @@
   "test:firestore-emulator": "node --test --test-concurrency=1 spendthemoney-firestore-emulator.test.js",
   "test:auth-emulator": "node --test --test-concurrency=1 spendthemoney-auth-emulator.test.js",
   "test:functions-emulator": "node --test --test-concurrency=1 spendthemoney-functions-emulator.test.js",
-  "test:firebase-emulators": "node --test --test-concurrency=1 spendthemoney-firestore-emulator.test.js spendthemoney-auth-emulator.test.js spendthemoney-functions-emulator.test.js account-points-functions-emulator.test.js",
+  "test:firebase-emulators": "node --test --test-concurrency=1 spendthemoney-firestore-emulator.test.js spendthemoney-auth-emulator.test.js spendthemoney-functions-emulator.test.js account-points-functions-emulator.test.js account-points-core.test.js",
   "check": "node --check index.js && node --check spendthemoney-core.js && node --check account-points-core.js && node --check account-points-core.test.js && node --check account-points-functions-emulator.test.js && node --check spendthemoney-core.test.js && node --check spendthemoney-firestore-emulator.test.js && node --check spendthemoney-auth-emulator.test.js && node --check spendthemoney-functions-emulator.test.js"
  },
  "dependencies": {
