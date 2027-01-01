@@ -82,7 +82,7 @@ test('Functions Emulator awards first-open and current-like points exactly once'
   assert.equal(unlike.payload.result.pointsDelta, -5);
   assert.equal(unlike.payload.result.totalPoints, 3);
 
-  const state = await callCallable('getAccountPointState', ownerToken);
+  const state = await callCallable('getGamingNestPointState', ownerToken);
   assert.equal(state.response.ok, true, JSON.stringify(state.payload));
   assert.equal(state.payload.result.totalPoints, 3);
   assert.deepEqual(state.payload.result.openedGames, ['spacejumper']);
