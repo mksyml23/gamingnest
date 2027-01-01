@@ -23,7 +23,7 @@ export const auth = getAuth(app);
 export const firestore = getFirestore(app);
 
 // ==========================================
-// GLOBALE GAME FUNCTIES (Werkt in álle games!)
+// GLOBALE GAME FUNCTIES (Werkt in alle games!)
 // ==========================================
 
 // Sla game data op (met automatische filtering van undefined)
@@ -34,7 +34,7 @@ window.saveGameData = async function(gameId, dataToSave) {
         return false;
     }
     try {
-        // Filtert alle 'undefined' waarden weg zodat Firebase nooit meer crasht
+        // Filtert alle undefined waarden weg zodat Firebase nooit meer crasht
         const cleanData = JSON.parse(JSON.stringify(dataToSave));
 
         const gameRef = doc(firestore, "users", user.uid, "games", gameId);
@@ -188,3 +188,7 @@ function showAccountError(error) {
         errorBox.innerText = error.message || "Something went wrong.";
     }
 }
+
+import("./account-points-client.js").catch((error) => {
+    console.warn("Account points client unavailable:", error);
+});
