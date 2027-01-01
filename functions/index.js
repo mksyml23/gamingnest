@@ -5,6 +5,7 @@ const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { initializeApp, getApps } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { createSpendTheMoneyHandlers } = require("./spendthemoney-core");
+const { createAccountPointsHandlers } = require("./account-points-core");
 
 if (!getApps().length) initializeApp();
 const db = getFirestore();
@@ -21,6 +22,12 @@ const handlers = createSpendTheMoneyHandlers({
   randomInt: max => crypto.randomInt(max),
   createId: () => crypto.randomUUID()
 });
+const accountPointHandlers = createAccountPointsHandlers({
+  db,
+  HttpsError,
+  serverTimestamp: () => FieldValue.serverTimestamp(),
+  now: () => Date.now()
+});
 
 // Server-owned quest state is enabled in the Functions Emulator or only by explicit deployment configuration.
 function requireVerifiedGameplay() {
@@ -31,6 +38,14 @@ function requireVerifiedGameplay() {
   }
 }
 
+function requireAccountPointActions() {
+  const emulatorEnabled = process.env.FUNCTIONS_EMULATOR === "true";
+  const explicitlyEnabled = process.env.GN_ENABLE_ACCOUNT_POINT_ACTIONS === "true";
+  if (!emulatorEnabled && !explicitlyEnabled) {
+    throw new HttpsError("failed-precondition", "GamingNest account points are disabled in this environment.");
+  }
+}
+
 function requireUid(request) {
   const uid = request.auth && request.auth.uid;
   if (!uid || typeof uid !== "string" || uid.length > 128 || uid.includes("/")) {
@@ -38,12 +53,12 @@ function requireUid(request) {
   }
   return uid;
 }
-async function safely(label, callback) {
+async function safely(label, callback, errorMessage = "Spend The Money points could not be saved.") {
   try { return await callback(); }
   catch (error) {
     if (error instanceof HttpsError) throw error;
     console.error(label, error);
-    throw new HttpsError("internal", "Spend The Money points could not be saved.");
+    throw new HttpsError("internal", errorMessage);
   }
 }
 
@@ -72,3 +87,32 @@ exports.recordSpendTheMoneyAction = onCall(callableOptions, request => safely("r
     displayName: request.auth.token && request.auth.token.name
   });
 }));
+
+exports.markGameOpened = onCall(callableOptions, request => safely("markGameOpened failed", async () => {
+  const uid = requireUid(request);
+  requireAccountPointActions();
+  const data = request.data && typeof request.data === "object" ? request.data : {};
+  return accountPointHandlers.markGameOpened({
+    uid,
+    gameId: data.gameId,
+    displayName: request.auth.token && request.auth.token.name
+  });
+}, "GamingNest points could not be saved."));
+
+exports.setGameLike = onCall(callableOptions, request => safely("setGameLike failed", async () => {
+  const uid = requireUid(request);
+  requireAccountPointActions();
+  const data = request.data && typeof request.data === "object" ? request.data : {};
+  return accountPointHandlers.setGameLike({
+    uid,
+    gameId: data.gameId,
+    liked: data.liked,
+    displayName: request.auth.token && request.auth.token.name
+  });
+}, "GamingNest points could not be saved."));
+
+exports.getAccountPointState = onCall(callableOptions, request => safely("getAccountPointState failed", async () => {
+  const uid = requireUid(request);
+  requireAccountPointActions();
+  return accountPointHandlers.getAccountPointState({ uid });
+}, "GamingNest points could not be loaded."));
