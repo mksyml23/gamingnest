@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const leaderboardHelpers = require("./account-points-leaderboard");
 
 class HttpsError extends Error {
  constructor(code, message) { super(message); this.code = code; }
@@ -17,7 +18,7 @@ function loadEntrypoint(env = {}) {
  if (name === "node:crypto") return { randomInt() {}, randomUUID() {} };
  if (name === "firebase-functions/v2/https") return { onCall: (_options, fn) => fn, HttpsError };
  if (name === "firebase-admin/app") return { initializeApp() {}, getApps: () => [{}] };
- if (name === "firebase-admin/firestore") return { getFirestore: () => ({}), FieldValue: { serverTimestamp() {} } };
+ if (name === "firebase-admin/firestore") return { getFirestore: () => ({ collection: () => ({ orderBy: () => ({ limit: () => ({ get: async () => ({ docs: [] }) }) }) }) }), FieldValue: { serverTimestamp() {} } };
  if (name === "./spendthemoney-core") return {
  createSpendTheMoneyHandlers: () => ({
  startQuest: input => { calls.push({ kind: "start", input }); return { ok: true, sessionId: "session-12345678" }; },
@@ -32,6 +33,7 @@ function loadEntrypoint(env = {}) {
  })
  };
  if (name === "./account-points-config") return require("./account-points-config");
+ if (name === "./account-points-leaderboard") return leaderboardHelpers;
  throw new Error("Unexpected dependency: " + name);
  };
  const source = fs.readFileSync(path.join(__dirname, "index.js"), "utf8");
@@ -57,7 +59,7 @@ test("server verification stays disabled outside emulator or explicit configurat
  assert.equal(app.calls.length, 0);
 });
 
-test("emulator callables use the authenticated uid and server-owned handlers", async () => {
+test("emulator callables use authenticated uid and server-owned handlers", async () => {
  const app = loadEntrypoint({ FUNCTIONS_EMULATOR: "true" });
  const start = await app.exports.startSpendTheMoneyQuest({ auth: { uid: "trusted-user", token: { name: "Trusted Name" } }, data: { uid: "attacker", expectedBalance: 10000000000, expectedInventory: {}, displayName: "Fake Name" } });
  assert.equal(start.sessionId, "session-12345678");
@@ -91,6 +93,22 @@ test("emulator callables use the authenticated uid and server-owned handlers", a
  assert.equal(state.totalPoints, 5);
  assert.equal(app.calls[4].kind, "state");
  assert.equal(app.calls[4].input.uid, "trusted-user");
+});
+
+test("public leaderboard computes a non-persistent guest estimate", async () => {
+ const app = loadEntrypoint({ FUNCTIONS_EMULATOR: "true" });
+ const result = await app.exports.getGamingNestLeaderboard({ data: { guestPoints: 45, uid: "attacker" } });
+ assert.deepEqual(result.entries, []);
+ assert.deepEqual(result.guestEstimate, { points: 45, rank: 1, lowerBound: false });
+ assert.equal(app.calls.length, 0);
+});
+
+test("signed-in leaderboard ignores a client-supplied guest score", async () => {
+ const app = loadEntrypoint({ FUNCTIONS_EMULATOR: "true" });
+ const result = await app.exports.getGamingNestLeaderboard({ auth: { uid: "trusted-user", token: {} }, data: { guestPoints: 999999, uid: "attacker" } });
+ assert.deepEqual(result.entries, []);
+ assert.equal(result.guestEstimate, null);
+ assert.equal(app.calls.length, 0);
 });
 
 test("bridge stays playable and awards no points when verification is unavailable", async () => {
