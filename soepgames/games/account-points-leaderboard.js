@@ -57,7 +57,7 @@ function installLeaderboardDrawer() {
 
   const subtitle = document.createElement("p");
   subtitle.className = "gn-lb-subtitle";
-  subtitle.textContent = "Verified GamingNest account points";
+  subtitle.textContent = "GamingNest points · account ranks are official";
   const status = document.createElement("p");
   status.className = "gn-lb-status";
   status.setAttribute("aria-live", "polite");
@@ -75,15 +75,17 @@ function installLeaderboardDrawer() {
 
   async function loadLeaderboard() {
     list.replaceChildren();
-    if (!auth.currentUser) {
-      status.textContent = "Sign in to view the account leaderboard.";
-      return;
-    }
-    status.textContent = "Loading verified points…";
+    const signedIn = Boolean(auth.currentUser);
+    const guestState = signedIn || typeof window.getGamingNestGuestPointState !== "function"
+      ? null
+      : window.getGamingNestGuestPointState();
+    const guestPoints = guestState && Number.isSafeInteger(guestState.points) ? Math.min(guestState.points, 1000000000) : 0;
+    status.textContent = signedIn ? "Loading verified account points…" : "Guest estimate: " + guestPoints.toLocaleString() + " pts · checking rank…";
     refresh.disabled = true;
     try {
-      const response = await getLeaderboard({});
-      const entries = response && response.data && Array.isArray(response.data.entries) ? response.data.entries : [];
+      const response = await getLeaderboard(signedIn ? {} : { guestPoints });
+      const data = response && response.data ? response.data : {};
+      const entries = Array.isArray(data.entries) ? data.entries : [];
       for (const entry of entries) {
         if (!entry || !Number.isSafeInteger(entry.totalPoints) || entry.totalPoints < 0) continue;
         const item = document.createElement("li");
@@ -106,7 +108,15 @@ function installLeaderboardDrawer() {
         item.append(rank, name, score);
         list.appendChild(item);
       }
-      if (!list.children.length) {
+      if (!signedIn) {
+        const estimate = data.guestEstimate;
+        if (estimate && Number.isSafeInteger(estimate.rank)) {
+          const rankText = estimate.lowerBound ? String(estimate.rank) + "+" : "#" + String(estimate.rank);
+          status.textContent = "Guest estimate: " + guestPoints.toLocaleString() + " pts · approx. rank " + rankText + ". Sign in to make it official.";
+        } else {
+          status.textContent = "Guest estimate: " + guestPoints.toLocaleString() + " pts. Sign in to join the official board.";
+        }
+      } else if (!list.children.length) {
         status.textContent = "No verified account points yet.";
       } else if (entries.some(entry => entry && entry.isYou)) {
         status.textContent = "You are on the board.";
@@ -115,7 +125,9 @@ function installLeaderboardDrawer() {
       }
     } catch (error) {
       console.warn("GamingNest leaderboard could not be loaded.", error);
-      status.textContent = "Leaderboard is temporarily unavailable.";
+      status.textContent = signedIn
+        ? "Leaderboard is temporarily unavailable."
+        : "Guest estimate: " + guestPoints.toLocaleString() + " pts · rank unavailable. Sign in to make it official.";
     } finally {
       refresh.disabled = false;
     }
