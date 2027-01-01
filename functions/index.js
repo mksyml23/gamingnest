@@ -22,9 +22,13 @@ const handlers = createSpendTheMoneyHandlers({
   createId: () => crypto.randomUUID()
 });
 
-// Safety gate: no points until server-owned starting state and integration are verified.
+// Server-owned quest state is enabled in the Functions Emulator or only by explicit deployment configuration.
 function requireVerifiedGameplay() {
-  throw new HttpsError("failed-precondition", "Spend The Money point verification is not available yet.");
+  const emulatorEnabled = process.env.FUNCTIONS_EMULATOR === "true";
+  const explicitlyEnabled = process.env.GN_ENABLE_SPENDTHEMONEY_SERVER_VERIFICATION === "true";
+  if (!emulatorEnabled && !explicitlyEnabled) {
+    throw new HttpsError("failed-precondition", "Spend The Money server verification is disabled in this environment.");
+  }
 }
 
 function requireUid(request) {
