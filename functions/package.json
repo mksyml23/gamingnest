@@ -5,12 +5,12 @@
   "main": "index.js",
   "engines": { "node": "20" },
   "scripts": {
-    "test": "node --test spendthemoney-core.test.js account-points-core.test.js account-points-config.test.js",
+    "test": "node --test spendthemoney-core.test.js account-points-core.test.js account-points-config.test.js account-points-leaderboard.test.js",
     "test:firestore-emulator": "node --test --test-concurrency=1 spendthemoney-firestore-emulator.test.js",
     "test:auth-emulator": "node --test --test-concurrency=1 spendthemoney-auth-emulator.test.js",
     "test:functions-emulator": "node --test --test-concurrency=1 spendthemoney-functions-emulator.test.js",
-    "test:firebase-emulators": "node --test --test-concurrency=1 spendthemoney-firestore-emulator.test.js spendthemoney-auth-emulator.test.js spendthemoney-functions-emulator.test.js account-points-functions-emulator.test.js account-points-core.test.js account-points-config.test.js",
-    "check": "node --check index.js && node --check spendthemoney-core.js && node --check account-points-core.js && node --check account-points-config.js && node --check account-points-config.test.js && node --check account-points-core.test.js && node --check account-points-functions-emulator.test.js && node --check spendthemoney-core.test.js && node --check spendthemoney-firestore-emulator.test.js && node --check spendthemoney-auth-emulator.test.js && node --check spendthemoney-functions-emulator.test.js && node --input-type=module --check < ../soepgames/games/firebase-app.js && node --input-type=module --check < ../soepgames/games/account-points-client.js"
+    "test:firebase-emulators": "node --test --test-concurrency=1 spendthemoney-firestore-emulator.test.js spendthemoney-auth-emulator.test.js spendthemoney-functions-emulator.test.js account-points-functions-emulator.test.js account-points-leaderboard-functions-emulator.test.js account-points-core.test.js account-points-config.test.js account-points-leaderboard.test.js",
+    "check": "node --check index.js && node --check spendthemoney-core.js && node --check account-points-core.js && node --check account-points-config.js && node --check account-points-config.test.js && node --check account-points-core.test.js && node --check account-points-functions-emulator.test.js && node --check account-points-leaderboard.js && node --check account-points-leaderboard.test.js && node --check account-points-leaderboard-functions-emulator.test.js && node --check spendthemoney-core.test.js && node --check spendthemoney-firestore-emulator.test.js && node --check spendthemoney-auth-emulator.test.js && node --check spendthemoney-functions-emulator.test.js && node --input-type=module --check < ../soepgames/games/firebase-app.js && node --input-type=module --check < ../soepgames/games/account-points-client.js && node --input-type=module --check < ../soepgames/games/account-points-leaderboard.js"
   },
   "dependencies": {
     "firebase-admin": "^13.5.0",
