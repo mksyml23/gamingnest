@@ -24,6 +24,13 @@ function loadEntrypoint(env = {}) {
         recordAction: input => { calls.push({ kind: "action", input }); return { ok: true, pointsAwarded: true, points: 3 }; }
       })
     };
+    if (name === "./account-points-core") return {
+      createAccountPointsHandlers: () => ({
+        markGameOpened: input => { calls.push({ kind: "open", input }); return { ok: true, gameId: input.gameId, pointsAwarded: 3, totalPoints: 3 }; },
+        setGameLike: input => { calls.push({ kind: "like", input }); return { ok: true, gameId: input.gameId, pointsDelta: input.liked ? 5 : -5, totalPoints: 5 }; },
+        getAccountPointState: input => { calls.push({ kind: "state", input }); return { ok: true, totalPoints: 5, likedGames: ["tag"], openedGames: ["aces"] }; }
+      })
+    };
     throw new Error("Unexpected dependency: " + name);
   };
   const source = fs.readFileSync(path.join(__dirname, "index.js"), "utf8");
@@ -35,6 +42,8 @@ test("unauthenticated calls are rejected before server handlers", async () => {
   const app = loadEntrypoint({ FUNCTIONS_EMULATOR: "true" });
   await assert.rejects(app.exports.startSpendTheMoneyQuest({ data: {} }), { code: "unauthenticated" });
   await assert.rejects(app.exports.recordSpendTheMoneyAction({ data: {} }), { code: "unauthenticated" });
+  await assert.rejects(app.exports.markGameOpened({ data: { gameId: "aces" } }), { code: "unauthenticated" });
+  await assert.rejects(app.exports.setGameLike({ data: { gameId: "tag", liked: true } }), { code: "unauthenticated" });
   assert.equal(app.calls.length, 0);
 });
 
@@ -42,6 +51,8 @@ test("server verification stays disabled outside emulator or explicit configurat
   const app = loadEntrypoint({});
   const request = { auth: { uid: "trusted-user", token: { name: "Trusted Name" } }, data: { expectedBalance: 10000000000, expectedInventory: {} } };
   await assert.rejects(app.exports.startSpendTheMoneyQuest(request), { code: "failed-precondition" });
+  await assert.rejects(app.exports.markGameOpened({ auth: request.auth, data: { gameId: "aces" } }), { code: "failed-precondition" });
+  await assert.rejects(app.exports.setGameLike({ auth: request.auth, data: { gameId: "tag", liked: true } }), { code: "failed-precondition" });
   assert.equal(app.calls.length, 0);
 });
 
@@ -65,6 +76,32 @@ test("emulator callables use the authenticated uid and server-owned handlers", a
   assert.equal(app.calls[1].kind, "action");
   assert.equal(app.calls[1].input.uid, "trusted-user");
   assert.equal(app.calls[1].input.displayName, "Trusted Name");
+
+  const opened = await app.exports.markGameOpened({
+    auth: { uid: "trusted-user", token: { name: "Trusted Name" } },
+    data: { uid: "attacker", gameId: "aces", points: 999999 }
+  });
+  assert.equal(opened.pointsAwarded, 3);
+  assert.equal(app.calls[2].kind, "open");
+  assert.equal(app.calls[2].input.uid, "trusted-user");
+  assert.equal(app.calls[2].input.displayName, "Trusted Name");
+  assert.equal(app.calls[2].input.gameId, "aces");
+  assert.equal(Object.hasOwn(app.calls[2].input, "points"), false);
+
+  const like = await app.exports.setGameLike({
+    auth: { uid: "trusted-user", token: { name: "Trusted Name" } },
+    data: { uid: "attacker", gameId: "tag", liked: true, points: 999999 }
+  });
+  assert.equal(like.pointsDelta, 5);
+  assert.equal(app.calls[3].kind, "like");
+  assert.equal(app.calls[3].input.uid, "trusted-user");
+  assert.equal(app.calls[3].input.displayName, "Trusted Name");
+  assert.equal(Object.hasOwn(app.calls[3].input, "points"), false);
+
+  const state = await app.exports.getGamingNestPointState({ auth: { uid: "trusted-user", token: { name: "Trusted Name" } }, data: {} });
+  assert.equal(state.totalPoints, 5);
+  assert.equal(app.calls[4].kind, "state");
+  assert.equal(app.calls[4].input.uid, "trusted-user");
 });
 
 test("bridge stays playable and awards no points when verification is unavailable", async () => {
