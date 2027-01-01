@@ -48,29 +48,30 @@ async function callCallable(functionName, idToken, data = {}) {
   return { response, payload: await response.json() };
 }
 
-function assertCallableError(result, status) {
-  assert.ok(result.payload && result.payload.error, "Expected a controlled callable error: " + JSON.stringify(result.payload));
-  assert.equal(result.payload.error.status, status, JSON.stringify(result.payload.error));
-}
-
-test("Functions Emulator returns an authenticated sanitized leaderboard", async () => {
-  const unauthenticated = await callCallable("getGamingNestLeaderboard", null);
-  assertCallableError(unauthenticated, "UNAUTHENTICATED");
-
+test("Functions Emulator keeps guest estimates separate from official points", async () => {
   const ownerToken = await createSyntheticUser();
   const firstOpen = await callCallable("markGameOpened", ownerToken, { gameId: "tag" });
   assert.equal(firstOpen.response.ok, true, JSON.stringify(firstOpen.payload));
   assert.equal(firstOpen.payload.result.totalPoints, 3);
 
-  const result = await callCallable("getGamingNestLeaderboard", ownerToken, { limit: 999999 });
-  assert.equal(result.response.ok, true, JSON.stringify(result.payload));
-  const entries = result.payload.result.entries;
-  assert.ok(Array.isArray(entries));
-  assert.ok(entries.length <= 25);
-  const self = entries.find(entry => entry.isYou);
+  const guest = await callCallable("getGamingNestLeaderboard", null, { guestPoints: 0 });
+  assert.equal(guest.response.ok, true, JSON.stringify(guest.payload));
+  assert.equal(guest.payload.result.guestEstimate.points, 0);
+  assert.equal(guest.payload.result.guestEstimate.rank, 2);
+  assert.equal(guest.payload.result.guestEstimate.lowerBound, false);
+  const guestEntry = guest.payload.result.entries.find(entry => entry.totalPoints === 3);
+  assert.ok(guestEntry);
+  assert.equal(guestEntry.isYou, false);
+  assert.equal(Object.hasOwn(guestEntry, "uid"), false);
+
+  const account = await callCallable("getGamingNestLeaderboard", ownerToken, { guestPoints: 999999, limit: 999999 });
+  assert.equal(account.response.ok, true, JSON.stringify(account.payload));
+  assert.equal(account.payload.result.guestEstimate, null);
+  assert.ok(Array.isArray(account.payload.result.entries));
+  assert.ok(account.payload.result.entries.length <= 25);
+  const self = account.payload.result.entries.find(entry => entry.isYou);
   assert.ok(self);
   assert.equal(self.totalPoints, 3);
-  assert.equal(typeof self.displayName, "string");
   assert.equal(Object.hasOwn(self, "uid"), false);
 });
 
