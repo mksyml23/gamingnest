@@ -7,6 +7,7 @@ const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { createSpendTheMoneyHandlers } = require("./spendthemoney-core");
 const { createAccountPointsHandlers } = require("./account-points-core");
 const { createAccountPointsGate } = require("./account-points-config");
+const { buildLeaderboardEntries } = require("./account-points-leaderboard");
 
 if (!getApps().length) initializeApp();
 const db = getFirestore();
@@ -92,3 +93,10 @@ exports.getGamingNestPointState = onCall(callableOptions, request => safely("get
   requireAccountPointActions();
   return accountPointHandlers.getAccountPointState({ uid });
 }, "GamingNest points could not be loaded."));
+
+exports.getGamingNestLeaderboard = onCall(callableOptions, request => safely("getGamingNestLeaderboard failed", async () => {
+  const uid = requireUid(request);
+  requireAccountPointActions();
+  const snapshot = await db.collection("pointsLeaderboard").orderBy("totalPoints", "desc").limit(25).get();
+  return { ok: true, entries: buildLeaderboardEntries(snapshot, uid, 25) };
+}, "GamingNest leaderboard could not be loaded."));
