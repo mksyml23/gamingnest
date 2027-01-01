@@ -6,9 +6,61 @@ const markOpenedCall = httpsCallable(functions, "markGameOpened");
 const setLikeCall = httpsCallable(functions, "setGameLike");
 const pointStateCall = httpsCallable(functions, "getGamingNestPointState");
 const aliases = Object.freeze({ angryflap: "spacejumper", chronocore: "chrono-core" });
+const guestOpenedKey = "gamingnest_guest_opened_games_v1";
+
+function canonicalGameId(gameId) {
+  return typeof gameId === "string" ? aliases[gameId] || gameId : "";
+}
+
+function readGuestOpenedGames() {
+  try {
+    const value = JSON.parse(localStorage.getItem(guestOpenedKey) || "[]");
+    return Array.isArray(value) ? [...new Set(value.filter(id => typeof id === "string" && id.length > 0 && id.length <= 80))] : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberGuestOpen(gameId) {
+  const canonicalId = canonicalGameId(gameId);
+  if (!canonicalId || canonicalId.length > 80) return;
+  try {
+    const opened = readGuestOpenedGames();
+    if (!opened.includes(canonicalId)) {
+      opened.push(canonicalId);
+      localStorage.setItem(guestOpenedKey, JSON.stringify(opened));
+    }
+  } catch (error) {
+    console.warn("Guest open estimate could not be saved locally:", error);
+  }
+}
+
+window.getGamingNestGuestPointState = () => {
+  const openedGames = readGuestOpenedGames();
+  const likedGames = new Set();
+  try {
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (!key || !key.startsWith("like_") || localStorage.getItem(key) !== "true") continue;
+      const gameId = canonicalGameId(key.slice(5));
+      if (gameId) likedGames.add(gameId);
+    }
+  } catch (error) {
+    console.warn("Guest like estimate could not be read locally:", error);
+  }
+  return {
+    signedIn: false,
+    openedGameCount: openedGames.length,
+    likedGameCount: likedGames.size,
+    points: openedGames.length * 3 + likedGames.size * 5
+  };
+};
 
 window.markGamingNestGameOpened = async gameId => {
-  if (!auth.currentUser) return { signedIn: false };
+  if (!auth.currentUser) {
+    rememberGuestOpen(gameId);
+    return { signedIn: false };
+  }
   return (await markOpenedCall({ gameId })).data;
 };
 
@@ -50,7 +102,7 @@ function installGamePointHooks() {
         try {
           const state = await window.getGamingNestPointState();
           if (state && state.signedIn !== false) {
-            const canonicalId = aliases[gameId] || gameId;
+            const canonicalId = canonicalGameId(gameId);
             const serverLiked = Array.isArray(state.likedGames) && state.likedGames.includes(canonicalId);
             await window.setGamingNestGameLike(gameId, !serverLiked);
             localStorage.setItem("like_" + gameId, String(serverLiked));
