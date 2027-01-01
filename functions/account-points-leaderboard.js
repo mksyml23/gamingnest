@@ -23,4 +23,14 @@ function buildLeaderboardEntries(snapshot, currentUid, requestedLimit = 25) {
   return rows;
 }
 
-module.exports = { buildLeaderboardEntries };
+function estimateGuestRank(snapshot, entries, guestPoints) {
+  if (!Number.isSafeInteger(guestPoints) || guestPoints < 0 || guestPoints > 1000000000) return null;
+  const rows = Array.isArray(entries) ? entries : [];
+  const higherCount = rows.filter(entry => Number.isSafeInteger(entry.totalPoints) && entry.totalPoints > guestPoints).length;
+  const documents = snapshot && Array.isArray(snapshot.docs) ? snapshot.docs : [];
+  const lastScore = rows.length ? rows[rows.length - 1].totalPoints : null;
+  const lowerBound = documents.length >= 25 && Number.isSafeInteger(lastScore) && guestPoints < lastScore;
+  return { points: guestPoints, rank: higherCount + 1, lowerBound };
+}
+
+module.exports = { buildLeaderboardEntries, estimateGuestRank };
